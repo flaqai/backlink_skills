@@ -27,6 +27,15 @@ def integrity():
 
 
 def markdown_parser():
+    if sys.version_info < (3, 10):
+        import dataclasses
+        _orig_dc = dataclasses.dataclass
+        if not getattr(_orig_dc, "_py39_slots_patched", False):
+            def _dc_compat(*args, **kwargs):
+                kwargs.pop("slots", None)
+                return _orig_dc(*args, **kwargs)
+            _dc_compat._py39_slots_patched = True
+            dataclasses.dataclass = _dc_compat
     try:
         from markdown_it import MarkdownIt
     except ImportError as exc:
