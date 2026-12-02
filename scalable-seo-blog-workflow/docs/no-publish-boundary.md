@@ -1,6 +1,10 @@
-# Non-publishing boundary
+# Historical human-release boundary
 
-Current lightweight tasks allow W to select an image host and upload only the article's intended-public images, obtain direct public URLs and build complete HTML/Markdown pages. See [image hosting](../skills/blog-writer/references/image-hosting.md). This exception does not authorize blog-editor writes, media uploads to the target blog platform, drafts, publication, payment or unapproved account creation. The remaining indexed-workspace rules below are historical compatibility guidance.
+Current tasks follow [the short workflow](workflow-core.md) and [CDP publishing](../skills/blog-gate/references/native-publishing.md). The owner verifies the account and hands over the logged-in page; independent review and G acceptance precede native publication.
+
+The material below describes the former human-release profile. Preserve it when maintaining historical records. A current explicit user instruction changing the task to CDP publication takes precedence over that former mode.
+
+## Historical profile
 
 This matrix excludes content-release writes: article editor input, draft creation, article-media uploads, scheduling, publishing, deletion, rollback, publishing API writes and browser fingerprint management. Its sole release profile remains human-native. Before writing, [account preparation](account-preparation.md) is a separate owner-authorized exception for specified registration/login, necessary verification/profile fields and default-only publishing-space creation. The exception does not permit tests, article writes or arbitrary site building. Without that specific authorization, authentication and setup remain human actions. `release_policy.machine_external_writes_allowed = false` refers to the content-release layer and must not be enabled to prepare an account.
 

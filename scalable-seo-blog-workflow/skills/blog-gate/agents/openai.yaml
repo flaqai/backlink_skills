@@ -1,4 +1,4 @@
 interface:
   display_name: "博客 需求与交付把关"
-  short_description: "统筹博客写作与独立审稿，交付带公开图片的完整双格式全文"
-  default_prompt: "使用 $blog-gate 统筹博客任务，交付正文原位带公开图片 URL 的完整 HTML 和 Markdown 全文，供人工发布。"
+  short_description: "快速匹配平台，账号交接后统筹调研、写作、独立审稿与 CDP 发布"
+  default_prompt: "使用 $blog-gate 先快速补齐候选平台和初步选题，用户核实账号后接手页面深入调研，完成写作与独立审稿，再按本轮范围用 CDP 发布并核验公开页。"

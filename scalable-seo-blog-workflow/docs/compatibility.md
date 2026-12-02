@@ -2,7 +2,13 @@
 
 ## Current lightweight entrypoints
 
-Version 0.16.6 uses blog-gate, blog-writer and mandatory independent blog-review as its sole quality route. W completes the final payload, R reviews it once, and G accepts requirements; no formal full author self-review is added. New projects use task-plan.json and the writer's build_release.py; do not initialize a campaign harness or create the historical registry chain. Existing campaign.json projects retain the following compatibility rules and are not silently migrated. Human blog publication and separately authorized account preparation remain unchanged. New task templates require public image URLs: W selects a host, uploads intended-public images and verifies them with --verify-images. Final builds require public image URLs even when the plan omits that field. Incomplete local work uses --local-preview and writes only preview/ drafts. Existing files and historical indexed workspaces remain untouched; a fresh final handoff follows the current confirmed delivery requirements.
+Version 0.17.1 uses blog-gate, blog-writer and mandatory independent blog-review. Startup first fills the requested distinct-platform count from the user's candidates with quick initial topics. Discussion forums, Q&A and casual communities are excluded by default, based on the actual publishing surface.
+
+The owner verifies account publishability and hands over the logged-in page. Detailed destination research and topic refinement follow that handoff. Reuse existing owner authorization for in-scope refinement and writing. R lightly checks the detailed plan, then independently reviews the final article once. G accepts requirements and continues through native CDP publication when the task includes release.
+
+New projects use task-plan.json with shared.release.mode = NATIVE_CDP and the writer's build_release.py. Relationship disclosure is optional in new plans and defaults internally to NOT_APPLICABLE. Explicitly declared notices in existing plans remain supported. The builder preserves source URLs in the author draft without adding body hyperlinks. The builder remains local and does not publish. W uploads final public article images, preferably to Freeimage.host, and verifies URLs before building complete HTML/Markdown pages. Public-page QA follows actual publication and does not depend on a fabricated human-acceptance result.
+
+Existing indexed workspaces retain their original evidence. If the user changes a historical manual task to CDP publication, record the current authorization and continue the release workflow within the same scope.
 
 ## `human_native_release_only` (historical indexed workspaces)
 

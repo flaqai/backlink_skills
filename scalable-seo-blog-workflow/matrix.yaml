@@ -1,15 +1,15 @@
-version: "0.16.6"
+version: "0.17.1"
 name: "scalable-seo-blog-workflow"
-execution_boundary: "HUMAN_CONTENT_RELEASE_WITH_OWNER_AUTHORIZED_ACCOUNT_PREPARATION"
+execution_boundary: "OWNER_VERIFIED_ACCOUNT_HANDOFF_AND_AUTHORIZED_CDP_PUBLISHING"
 account_preparation:
-  mode: OWNER_AUTHORIZED_MINIMAL_SETUP
-  authorization: TARGET_IDENTITY_ACTION_BROWSER_RECEIPT_REQUIRED
-  service_role: CAMPAIGN_OPERATIONS_STEWARD
+  mode: OWNER_VERIFIED_ACCOUNT_HANDOFF
+  authorization: CURRENT_OWNER_SCOPE_AND_LOGGED_IN_PAGE_HANDOFF
+  service_role: CAMPAIGN_GATEKEEPER_OR_REUSED_OPERATIONS_SUPPORT
   service_reuse: ONE_PER_CAMPAIGN
   guide: docs/account-preparation.md
-  local_guard: skills/blog-harness/scripts/check_account_preparation.py
+  legacy_local_guard: skills/blog-harness/scripts/check_account_preparation.py
   default_setup: EXISTING_BRAND_ASSETS_AND_PLATFORM_DEFAULTS_ONLY
-  content_writes: PROHIBITED
+  content_writes: AFTER_INDEPENDENT_R_AND_G_ACCEPTANCE_WITHIN_RELEASE_SCOPE
   account_readiness_is_publication: false
 editorial_purpose_policy:
   mode: "READER_VALUE_FIRST"
@@ -17,7 +17,8 @@ editorial_purpose_policy:
   cta_role: "REQUIRED_SECONDARY_TRANSPARENT_RECOMMENDATION"
   cta_must_be_present: true
   cta_requires_identifiable_product_and_claim_basis: true
-  cta_requires_relationship_disclosure_when_applicable: true
+  cta_requires_relationship_disclosure_when_applicable: false
+  relationship_disclosure_default: NOT_APPLICABLE
   cta_must_not_replace_or_dominate_reader_value: true
   moderation_risk: "RISK_REDUCTION_NOT_RETENTION_GUARANTEE"
 keyword_evidence_policy:
@@ -34,24 +35,27 @@ minimum_runtime:
   python: "3.9"
   dependencies: "standard-library legacy tools; markdown-it-py==3.0.0 for Markdown release building"
 environment_profiles:
-  - human_native_release_only
-read_only_evidence_capability: OPTIONAL_WITHIN_HUMAN_NATIVE_RELEASE_ONLY
+  - cdp_native_release
+read_only_evidence_capability: WITHIN_CONFIRMED_TARGETS
 orchestration:
-  live_execution_profile: HUMAN_RELEASE_ONLY_V1
-  owner_confirmation: REAL_OWNER_REPLY_WITH_SINGLE_LOCAL_BINDING
-  prewrite_plan: CAMPAIGN_G_SCOPE_AND_EDITORIAL_BRIEF
+  live_execution_profile: NATIVE_CDP
+  owner_confirmation: REUSE_REAL_OWNER_SCOPE_AND_DIRECTION_AUTHORIZATION
+  prewrite_plan: QUICK_CANDIDATES_THEN_DETAILED_RESEARCH_AFTER_ACCOUNT_HANDOFF
+  prewrite_plan_check: SAME_R_LIGHT_CHECK_AFTER_ACCOUNT_READY_AND_DETAILED_RESEARCH
+  prewrite_plan_check_input: ORIGINAL_OWNER_REQUIREMENTS_CURRENT_PLAN_AND_KEY_EVIDENCE
+  prewrite_plan_check_output: SHORT_NOTE_IN_EXISTING_PLAN_OR_PROGRESS
   owner_prewrite_confirmation_required: true
   prewrite_manifest: task-plan.json
   historical_prewrite_manifest: prewrite-plan.json
   topic_governance: G_FREEZES_TOPIC_SLOT_W_EVIDENCE_BOUNDARY
   topic_conflict: SAME_CAMPAIGN_G_EXCEPTION_DECISION_ONLY
-  no_article_roles_before_prewrite_confirmation: true
+  no_writing_or_image_generation_before_prewrite_confirmation: true
   model_first_execution: MODEL_CONTINUOUS_CREATION_THEN_REQUIRED_INDEPENDENT_R
   default_review_route: WR
   author_qa_protocol: ORDINARY_EDITING_AND_MECHANICAL_CHECK_ONLY
   independent_review_route: REQUIRED_SOLE_QUALITY_ROUTE
   independent_review_input: FINAL_BUILT_AND_MECHANICALLY_CHECKED_VISUAL_PAYLOAD_PAIR_AND_IMAGES
-  independent_review_timing: AFTER_PAYLOAD_BUILD_BEFORE_G_ACCEPTANCE_AND_OWNER_RELEASE_HANDOFF
+  independent_review_timing: AFTER_PAYLOAD_BUILD_BEFORE_G_ACCEPTANCE_AND_CDP_PUBLISHING
   separate_research_review: NOT_A_DEFAULT_STAGE
   final_independent_review: REQUIRED_FOR_ALL_NEW_ARTICLES
   unresolved_material_risk: OWNER_DECISION_REQUIRED
@@ -72,9 +76,9 @@ orchestration:
   article_artifact_root_role: ARTICLE_ARTIFACT_ROOT
   contract_acceptance: CAMPAIGN_G_BATCH_CONTRACT_ACCEPTANCE
   public_qa: REUSE_REGISTERED_CAMPAIGN_GATEKEEPER_BATCH_READONLY
-  public_qa_input: STRUCTURED_HUMAN_RETURN_RECEIPT_AND_READONLY_SNAPSHOT
+  public_qa_input: NATIVE_PUBLICATION_RESULT_AND_RENDERED_PUBLIC_PAGE
   public_qa_repair: SAME_CAMPAIGN_G_BATCH_RECHECK_ONLY
-  canonical_reopen: OWNER_EXPLICIT_CANONICAL_OR_PAYLOAD_CHANGE_ONLY
+  canonical_reopen: MATERIAL_CHANGE_TO_SAME_W_R_WITHIN_CONFIRMED_SCOPE
   heading_hierarchy_authority: PUBLIC_READER_PAGE_VISUAL_ONLY
   article_context: ORIGINAL_CONFIRMED_PLAN_CURRENT_DRAFT_AND_REAL_ISSUES
   ordinary_turn_context: ARTICLE_REQUIREMENTS_CURRENT_ARTIFACTS_AND_REAL_ISSUES
@@ -102,8 +106,8 @@ skills:
     consults: [skills/blog-writer/references/editorial-standard.md]
   - id: blog-review
     role: independent_reviewer
-    activation: REQUIRED_AFTER_FINAL_PAYLOAD_BUILD
-    requires: [blog-writer]
+    activation: PREWRITE_PLAN_CHECK_AND_FINAL_PAYLOAD_REVIEW
+    requires: [blog-gate]
 internal_components:
   - path: skills/blog-harness
     role: LEGACY_WORKSPACE_TOOLS_NOT_A_SKILL
@@ -122,7 +126,7 @@ lightweight_release:
   old_workspaces: NO_SILENT_MIGRATION
   g_r_roles: G_REQUIREMENT_ACCEPTANCE_AND_REQUIRED_INDEPENDENT_R
   image_hosting:
-    selection: MODEL_SELECTS_AVAILABLE_PUBLIC_IMAGE_HOST
+    selection: FREEIMAGE_HOST_PREFERRED_UNLESS_OWNER_SPECIFIES
     uploads: ONLY_FINAL_INTENDED_PUBLIC_ARTICLE_IMAGES
     extra_payment_or_account_access: OWNER_CONFIRMATION
     verification: ANONYMOUS_HTTPS_DIRECT_IMAGE_MIME_AND_BYTES
@@ -132,10 +136,13 @@ lightweight_release:
     image_reference: OUTSIDE_ARTICLE_BODY
     local_preview: EXPLICIT_FLAG_PREVIEW_DIRECTORY_NOT_FINAL_HANDOFF
     guide: skills/blog-writer/references/image-hosting.md
+platform_selection:
+  default: INDEPENDENT_ARTICLES_BLOGS_AND_PUBLICATIONS
+  excluded_by_default: DISCUSSION_COMMUNITIES_FORUMS_QA_AND_CASUAL_CHAT
+  candidate_scope: OWNER_PROVIDED_ONLY
+  startup_priority: QUICKLY_FILL_REQUESTED_DISTINCT_PLATFORM_COUNT
 forbidden_capabilities:
-  - editor_input
-  - blog_platform_media_upload
-  - publication
-  - deletion
-  - rollback
+  - unconfirmed_platform_or_account_substitution
+  - unrequested_deletion_or_rollback
+  - browser_fingerprint_management
   - credential_persistence_or_delegation_to_writers_reviewers

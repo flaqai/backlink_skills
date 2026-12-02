@@ -8,8 +8,7 @@
       "mode": "SECONDARY_RECOMMENDATION",
       "product_name": "Example Product",
       "anchor_text": "Try Example Product",
-      "product_destination_url": "https://example.com/product",
-      "relationship_disclosure": "Disclosure: I am the founder of Example Product."
+      "product_destination_url": "https://example.com/product"
     },
     "delivery_requirements": {
       "minimum_body_images": 3,
@@ -26,7 +25,10 @@
           "workflow"
         ]
       }
-    ]
+    ],
+    "release": {
+      "mode": "NATIVE_CDP"
+    }
   },
   "articles": [
     {

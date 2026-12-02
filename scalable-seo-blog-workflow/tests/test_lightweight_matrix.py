@@ -142,6 +142,59 @@ class LightweightMatrixTests(unittest.TestCase):
         self.write_draft()
         self.assertNotEqual(self.build().returncode, 0)
 
+    def test_disclosure_is_optional_and_not_inserted_into_payloads(self):
+        self.plan["shared"]["cta"].pop("relationship_disclosure")
+        self.body = self.body.replace("Disclosure: I am the founder.", "")
+        self.write_plan()
+        self.write_draft()
+        self.freeze()
+        result = self.build()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        for name in ("visual-payload.html", "visual-payload.md"):
+            content = (self.article / "preview" / name).read_text()
+            self.assertNotIn("Disclosure: I am the founder.", content)
+            self.assertNotIn("NOT_APPLICABLE", content)
+            self.assertIn("Try Example Product", content)
+        brief = json.loads(self.build("--brief").stdout)
+        self.assertEqual(brief["requirements"]["cta"]["relationship_disclosure"], "NOT_APPLICABLE")
+
+    def test_empty_disclosure_does_not_require_reader_facing_text(self):
+        self.body = self.body.replace("Disclosure: I am the founder.", "")
+        self.write_draft()
+        for value in (None, "", "   "):
+            with self.subTest(value=value):
+                self.plan["shared"]["cta"]["relationship_disclosure"] = value
+                self.write_plan()
+                self.freeze()
+                result = self.build()
+                self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_official_source_can_be_plain_text_with_one_body_link(self):
+        self.plan["shared"]["cta"].pop("relationship_disclosure")
+        self.plan["shared"]["link_policy"] = {"target_link_count": 1, "max_web_links": 1}
+        self.front["research"]["sources"].append({"id": "OFFICIAL",
+            "url": "https://developers.google.com/search/docs/appearance/google-images",
+            "notes": "Fixture source attribution, not a product endorsement."})
+        self.body = self.body.replace("Disclosure: I am the founder.", "")
+        attribution = "Google Search Central, Google Images best practices. "
+        self.body = self.body.replace("[Try Example Product]", attribution + "[Try Example Product]")
+        self.write_plan()
+        self.write_draft()
+        self.freeze()
+        result = self.build()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        html = (self.article / "preview/visual-payload.html").read_text()
+        body = html.split('<article id="article-body"', 1)[1].split("</article>", 1)[0]
+        self.assertEqual(body.count("<a "), 1)
+        self.assertIn(attribution, body)
+        self.assertIn('href="https://example.com/product"', body)
+        self.assertNotIn("https://developers.google.com", body)
+        evidence = (self.article / "canonical/article.md").read_text()
+        self.assertIn("https://developers.google.com/search/docs/appearance/google-images", evidence)
+        self.body += "\n[Google Images best practices](https://developers.google.com/search/docs/appearance/google-images)\n"
+        self.write_draft()
+        self.assertNotEqual(self.build().returncode, 0)
+
     def test_cover_and_markers_not_replaced_by_file_presence(self):
         self.freeze()
         self.front.pop("cover")

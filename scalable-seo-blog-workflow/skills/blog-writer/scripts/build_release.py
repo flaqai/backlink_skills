@@ -79,7 +79,7 @@ def confirmed_plan(plan_path):
     plan_rows(plan)
     record = json.loads(confirmation_file(plan_path).read_text(encoding="utf-8"))
     if record.get("plan_sha256") != digest(plan_path):
-        raise ValueError("task plan changed; G must inspect the change and obtain owner confirmation before rebinding")
+        raise ValueError("task plan changed; G must check the current owner authorization and the scope of the change before rebinding")
     receipt = Path(record.get("receipt_path", ""))
     if not receipt.is_file() or record.get("receipt_sha256") != digest(receipt):
         raise ValueError("original owner confirmation is missing or changed")
@@ -105,9 +105,14 @@ def article_context(plan, identifier):
         raise ValueError("new tasks require WR independent review; G must resolve the confirmed plan, not silently change its route")
     row["review_route"] = route
     cta = row.get("cta", {})
-    for field in ("anchor_text", "product_name", "product_destination_url", "relationship_disclosure"):
+    for field in ("anchor_text", "product_name", "product_destination_url"):
         if not isinstance(cta.get(field), str) or not cta[field].strip():
             raise ValueError("owner-required CTA needs " + field)
+    disclosure = cta.get("relationship_disclosure")
+    if disclosure is None or (isinstance(disclosure, str) and not disclosure.strip()):
+        cta["relationship_disclosure"] = "NOT_APPLICABLE"
+    elif not isinstance(disclosure, str):
+        raise ValueError("relationship_disclosure must be text when explicitly required")
     if cta.get("mode", "SECONDARY_RECOMMENDATION") != "SECONDARY_RECOMMENDATION":
         raise ValueError("required CTA cannot be none")
     cta["mode"] = "SECONDARY_RECOMMENDATION"

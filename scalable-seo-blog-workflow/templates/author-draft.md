@@ -14,7 +14,7 @@
     "keyword_basis": "CURRENT_BRAND_SITE",
     "keyword_refs": ["PRODUCT"],
     "sources": [
-      {"id": "PRODUCT", "url": "https://example.com/product", "notes": "Record what was actually read; this is not a tested outcome."}
+      {"id": "PRODUCT", "url": "https://example.com/product", "notes": "Record the specific product facts this source supports."}
     ],
     "claims": [
       {"id": "replace-with-the-frozen-product-claim-id", "text": "A specific supported statement.", "source_refs": ["PRODUCT"]}
@@ -41,4 +41,4 @@ Give a usable check, without inventing an experiment or performance claim.
 
 <!-- BLOG_3P_IMAGE:03 -->
 
-Preserve the exact owner-confirmed CTA and relationship disclosure in a relevant, secondary context.
+Place the exact owner-confirmed CTA naturally in a relevant paragraph. Pair it with a genuinely relevant official source when useful. If the body-link allowance is limited, name the official organization and document in plain text and keep its full URL in the research sources above.

@@ -1,4 +1,4 @@
 interface:
   display_name: "博客 独立审稿"
-  short_description: "审核完整双格式图文全文、公开图片及来源，复核相关修改"
-  default_prompt: "使用 $blog-review 审核完整 HTML/Markdown 全文及公开图片，检查正文无操作说明，核对重要来源。"
+  short_description: "轻量检查账号就绪后的细化方案，独立审核最终图文成品及来源"
+  default_prompt: "使用 $blog-review 按本次阶段检查写前方案或最终图文成品，对照用户原始要求，复用已有依据并只反馈真实问题。"
