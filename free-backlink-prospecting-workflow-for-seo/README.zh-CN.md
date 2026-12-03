@@ -1,6 +1,6 @@
 # SEO免费外链扩量工作流
 
-[English](README.md) · 简体中文 · 版本 2.0.3 · [MIT 许可证](LICENSE)
+[English](README.md) · 简体中文 · 版本 2.0.4 · [MIT 许可证](LICENSE)
 
 用这套 Codex 技能找免费提交入口和免费发文平台。两条线可以单独运行，也可以一起做。复用历史记录，按批去重和交付，用执行反馈改进下一批。
 
@@ -95,7 +95,7 @@
 在仓库根目录执行：
 
 ```sh
-cp -R 双线外链挖掘矩阵/skills/* ~/.codex/skills/
+cp -R free-backlink-prospecting-workflow-for-seo/skills/* ~/.codex/skills/
 ```
 
 | 技能 | 什么时候用 |

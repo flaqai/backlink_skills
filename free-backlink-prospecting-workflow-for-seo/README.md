@@ -1,6 +1,6 @@
 # Free Backlink Prospecting Workflow for SEO
 
-English · [简体中文](README.zh-CN.md) · Version 2.0.3 · [MIT License](LICENSE)
+English · [简体中文](README.zh-CN.md) · Version 2.0.4 · [MIT License](LICENSE)
 
 Use these Codex skills to find free submission routes and self-publishing platforms. Run either track on its own or use them together. Reuse historical records to deduplicate each batch, then use execution feedback to improve the next one.
 
@@ -97,7 +97,7 @@ Leave account-level questions for the posting trial.
 Run from the repository root:
 
 ```sh
-cp -R 双线外链挖掘矩阵/skills/* ~/.codex/skills/
+cp -R free-backlink-prospecting-workflow-for-seo/skills/* ~/.codex/skills/
 ```
 
 | Skill | When to use it |

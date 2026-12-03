@@ -21,7 +21,7 @@ This is not a one-click link-spam tool. It does not promise acceptance, dofollow
 
 | Component | Best for | Main capabilities |
 |---|---|---|
-| [Free Backlink Prospecting Workflow for SEO](双线外链挖掘矩阵/README.md) | Find free submission routes and free self-publishing platforms | Submission prospects, platforms awaiting trial, historical deduplication, and workbooks |
+| [Free Backlink Prospecting Workflow for SEO](free-backlink-prospecting-workflow-for-seo/README.md) | Find free submission routes and free self-publishing platforms | Submission prospects, platforms awaiting trial, historical deduplication, and workbooks |
 | [`SPD V1 Batch`](submit-product-directories-v1-batch/SKILL.md) | Large, prequalified URL lists | Normalize, deduplicate, shard, verification-first queues, sequential form execution, recovery, throughput records |
 | [`SPD V2 Quality`](submit-product-directories-v2-quality/SKILL.md) | Small quality-first campaigns | Up to 10 sites per batch, audience and SEO quality gates, action-level authorization, evidence and durability checks |
 | [`writer`](writer/SKILL.md) | General website SEO articles | Brief, outline, fact-checking, SEO audit, rewrite, humanization, images, file packaging |
@@ -87,7 +87,7 @@ and local image plan. Save the article package and do not publish it.
 ├── README_*.md
 ├── Free-backlink-list.md
 ├── assets/                           # README hero and Star trend chart
-├── 双线外链挖掘矩阵/                 # Free backlink prospecting workflow for SEO and bilingual guide
+├── free-backlink-prospecting-workflow-for-seo/                 # Free backlink prospecting workflow for SEO and bilingual guide
 │   ├── README.md
 │   ├── README.zh-CN.md
 │   ├── matrix.yaml

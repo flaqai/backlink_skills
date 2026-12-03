@@ -3,7 +3,7 @@ name: backlink-expansion-matrix
 description: Use when coordinating backlink research across free directory or product submissions and free self-publishing candidates, including historical deduplication and workbook delivery.
 ---
 
-# SEO免费外链扩量工作流
+# Free Backlink Prospecting Workflow for SEO
 
 | 任务 | 使用技能 | 计数单位 | 交付状态 |
 |---|---|---|---|
