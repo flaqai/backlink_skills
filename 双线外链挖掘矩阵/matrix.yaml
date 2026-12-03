@@ -44,7 +44,6 @@ skills:
     requires: ["backlink-expansion-matrix"]
     accepts_tracks: ["free_submission", "free_publishing"]
 status_boundaries:
-  highest_local_status: "待执行候选"
   prohibited_claims_without_external_evidence:
     - "已提交"
     - "已发布"
