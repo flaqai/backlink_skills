@@ -1,4 +1,4 @@
 interface:
   display_name: "外链自动提交合并版"
   short_description: "免费目录投递合并版，含验证码处理、低并发执行及证据与人工接力"
-  default_prompt: "使用 $submit-producti-directories-merged 开批，先主动展示预填的完整启动模板；默认 CDP，站点串行、整批最多 5 个标签页，按授权处理验证码与投递并避免重复提交。"
+  default_prompt: "使用 $submit-producti-directories-merged 开批，先主动展示预填的完整启动模板；默认 CDP，站点串行、整批最多 5 个标签页，图片字符可低成本识别，复杂视觉题默认跳过，按授权继续并避免重复提交。"

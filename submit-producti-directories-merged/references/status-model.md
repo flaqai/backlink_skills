@@ -22,7 +22,7 @@
 | `awaiting email verification` | 等待邮箱验证，不算公开收录 |
 | `published` | 已核验公开条目，附 `Public listing URL` |
 | `submission outcome unknown` | 有最终提交动作但无明确回执 |
-| `blocked — manual verification` | 当前需人工完成验证，保留原页；仅看到验证码但模型仍能继续处理时不据此定为阻塞 |
+| `blocked — manual verification` | 当前需人工完成验证、图片字符无法低成本识别，或按默认规则跳过复杂视觉题，保留原页；已发出投稿但结果未知时，优先保留 `submission outcome unknown` 并附验证待办 |
 | `blocked — missing verified data` / `blocked — account or email policy` | 缺必填真实资料或身份/邮箱阻断 |
 | `unavailable` / `paid-only` / `ineligible` | 无可用入口、仅付费或不适格；强制互链用不适格并说明 |
 | `duplicate — no action` | 发现已有条目或既有联络，不继续重复动作 |
