@@ -5,13 +5,13 @@ description: Use when delivering free submission candidates or self-publishing p
 
 # 免费外链表格交付
 
-接收各线已经筛出的记录，按 [工作簿交付合同](references/workbook-contract.md) 分别去重和制表。候选证据随记录保留，研究缺口交回对应筛选流程。
+接收各线已经筛出的记录，按 [工作簿交付合同](references/workbook-contract.md) 分别去重和制表。使用电子表格工具另存新文件，保留原表。候选证据随记录保留，研究缺口交回对应筛选流程。
 
 ## 免费提交表
 
 - 沿用域名、入口 URL、投递条件、费用、品牌、来源和证据的输入字段。
 - 默认交付「免费」工作表，可见列为「域名」「URL」「投递条件」「适合品牌网站」。免费基础路线已有依据的记录才计入工作簿。已导出的批次按 [去重与批次冻结](references/dedup-and-batches.md) 保留。
-- 从内部候选库选择费用状态为「明确免费」的记录，再用 `scripts/validate_delivery_csv.py` 校验四列导出数据。真实投递结果由执行人员或授权流程回写。
+- 从内部候选库选择费用状态为「明确免费」的记录，再用 `scripts/validate_delivery_csv.py` 校验四列导出数据。真实投递结果由执行人员或授权流程回写。用户要求执行跟踪时，可按品牌增加执行日期和执行情况列。
 
 ## 免费发文表
 
@@ -21,4 +21,4 @@ description: Use when delivering free submission candidates or self-publishing p
 
 ## 校验和状态
 
-核对各线目标行数、空值、入口、重复、历史冲突和表头。重新导入 XLSX 检查数据、工作表和公式错误，检查顶部、底部及新增区域。候选按「待执行候选」或「待试发」标记，并按回执和公开页面记录实际执行结果。
+核对各线目标行数、空值、入口、重复、历史冲突和表头。回读 XLSX 检查工作表、数据、公式错误和隐藏辅助列，再检查顶部、底部及新增区域的版面。校验报告记录源文件、去重数量、最终行数和候选状态。实际执行结果按回执和公开页面记录。

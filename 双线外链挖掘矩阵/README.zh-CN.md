@@ -1,6 +1,6 @@
 # 双线外链挖掘矩阵
 
-[English](README.md) · 简体中文 · 版本 2.0.1 · [MIT 许可证](LICENSE)
+[English](README.md) · 简体中文 · 版本 2.0.2 · [MIT 许可证](LICENSE)
 
 用这套 Codex 技能找免费外链机会。先选要做的线，两条线可以单独运行，也可以一起做。
 
@@ -87,7 +87,7 @@
 
 - **范围。** 给出目标品牌、语种、历史记录、数量和输出位置。已有 A 条、补到 N 条，只新增差额。
 - **去重。** 同一网站的目录表单和原生写作入口确实独立时，可以按各自条件分别保留。[去重与批次规则](skills/backlink-workbook-delivery/references/dedup-and-batches.md)
-- **制表。** 两条线分别出表，回读检查行数、表头、网址和版面。[工作簿交付合同](skills/backlink-workbook-delivery/references/workbook-contract.md)
+- **制表。** 两条线分别出表，回读检查行数、表头、网址和版面。校验记录列出源文件、去重数和最终行数。[工作簿交付合同](skills/backlink-workbook-delivery/references/workbook-contract.md)
 - **状态。** 候选、实际提交和公开后的结果分别记录。真正注册、登录、提交、试发或联系站方需要单独授权。[状态边界](skills/backlink-expansion-matrix/references/status-boundaries.md)
 
 ## 安装与调用

@@ -1,6 +1,6 @@
 # Dual-Track Backlink Prospecting Matrix
 
-English · [简体中文](README.zh-CN.md) · Version 2.0.1 · [MIT License](LICENSE)
+English · [简体中文](README.zh-CN.md) · Version 2.0.2 · [MIT License](LICENSE)
 
 Use these Codex skills to find two kinds of free backlink opportunities. Run either track on its own or use them together.
 
@@ -89,7 +89,7 @@ Leave account-level questions for the posting trial.
 
 - **Set the scope.** Provide the target brands, languages, historical records, target counts, and output location. When topping up an existing list, add only the difference.
 - **Deduplicate.** A directory form and a separate native writing route on the same site can each qualify under their own rules. See [deduplication and batch freeze](skills/backlink-workbook-delivery/references/dedup-and-batches.md).
-- **Deliver the workbooks.** Create one workbook per track and read each back to check counts, headers, links, and layout. See the [workbook contract](skills/backlink-workbook-delivery/references/workbook-contract.md).
+- **Deliver the workbooks.** Create one workbook per track and read each back to check counts, headers, links, and layout. Record source files, duplicate counts, and final row counts in the QA notes. See the [workbook contract](skills/backlink-workbook-delivery/references/workbook-contract.md).
 - **Track outcomes.** Record candidates, actual submissions, and public results separately. Registration, login, submission, posting trials, and outreach need separate authorization. See [status boundaries](skills/backlink-expansion-matrix/references/status-boundaries.md).
 
 ## Installation and skill commands
