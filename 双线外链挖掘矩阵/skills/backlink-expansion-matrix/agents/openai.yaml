@@ -1,4 +1,4 @@
 interface:
   display_name: "外链扩量总控"
-  short_description: "统筹外链源表获取、批量筛选、质量投稿、历史去重和表格交付"
-  default_prompt: "使用 $backlink-expansion-matrix 规划并验收一次端到端外链扩量任务。"
+  short_description: "统筹免费提交与免费发文两条路径的找站、去重、筛选和表格交付"
+  default_prompt: "使用 $backlink-expansion-matrix 补充免费提交和免费发文候选，按各自口径去重和交付。"

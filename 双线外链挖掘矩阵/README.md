@@ -1,17 +1,15 @@
 # Dual-Track Backlink Prospecting Matrix
 
-English · [简体中文](README.zh-CN.md) · Version 1.2.0 · [MIT License](LICENSE)
+English · [简体中文](README.zh-CN.md) · Version 2.0.0 · [MIT License](LICENSE)
 
-This open-source Codex skill suite separates backlink prospecting into two independent tracks: high-volume submission candidates and higher-investment editorial opportunities. A shared source, deduplication, batching, and workbook contract connects both tracks.
-
-The matrix helps acquire, compress, screen, deduplicate, and package prospects. It is not an automated link-blasting tool and does not promise acceptance, link attributes, traffic, or rankings.
+This Codex skill suite covers two ways to find free backlink opportunities. Free submission keeps the established prospecting and batching workflow. Free self-publishing uses native author entry points and public longform writing as evidence. Either track can run on its own.
 
 ## Two tracks
 
-| Track | Primary objective | Screening approach |
+| Track | Opportunities | What counts |
 |---|---|---|
-| Batch submission | Expand the pool of lawful, relevant, executable product-listing prospects | Permissive: login, CAPTCHA, manual review, and `nofollow` are allowed; formal articles, mandatory reciprocal links or badges, and clear deletion risk are excluded |
-| Quality editorial | Find opportunities worth content and outreach effort | Balance topic fit, admission difficulty, and expected return; an undisclosed fee is not treated as free |
+| Free submission | Tool directories, product listings, startup databases, community profiles, and resource pages | An identifiable submission route with evidence of free basic listing. Registration, login, manual review, CAPTCHA, and `nofollow` are allowed |
+| Free self-publishing | Platforms where regular authors can publish public longform articles | A native author entry point and public longform evidence. Each qualifying platform counts as awaiting a posting trial |
 
 ## Skill matrix
 
@@ -20,9 +18,8 @@ The matrix helps acquire, compress, screen, deduplicate, and package prospects. 
 | `backlink-expansion-matrix` | Freeze scope, route stages, inspect handoffs, and enforce status boundaries | Project route, stage boundaries, acceptance result |
 | `backlink-source-prep` | Prepare organic competitors, Backlink Gap exports, referring domains, and public lists | Source register, consolidated pool, exclusions, priority pool, summary |
 | `backlink-batch-expansion` | Screen directories, product listings, startup databases, community profiles, and resource pages | Executable batch pool, reserve pool, exclusions |
-| `backlink-quality-expansion` | Screen guest articles, industry publications, expert contributions, and editorial resource pages | Free editorial prospects, paid or fee-unknown prospects, exclusions |
 | `backlink-free-longform-expansion` | Find platforms with native author publishing and public longform articles | One deduplicated workbook of candidates awaiting a posting trial |
-| `backlink-workbook-delivery` | Deduplicate history and tracks, freeze batches, build workbooks, and run QA | Free/paid workbooks, dedup log, QA report |
+| `backlink-workbook-delivery` | Deduplicate history and tracks, freeze batches, build workbooks, and run QA | Free submission workbook, self-publishing candidate workbook, QA results |
 
 ### Finding self-publishing platforms
 
@@ -47,30 +44,11 @@ Deliver one workbook in the default column order.
 ## Workflow
 
 ```text
-Target brands and delivery requirements
-        │
-        ▼
-Organic competitors and other reference sources
-        │
-        ▼
-Backlink Gap / referring domains / history / public resources
-        │
-        ▼
-Normalize, consolidate, remove noise, create priority pool
-        │
-        ├───────────────┐
-        ▼               ▼
-Batch track        Quality track
-        │               │
-        └───────┬───────┘
-                ▼
- Historical and cross-track deduplication
-                │
-                ▼
-       Free / paid execution workbooks
+Free submission: competitors, referring domains, history, and public sources → screen free routes → deduplicate and freeze batches → submission workbook
+Free self-publishing: public lists and writing guides in target languages → check author entry points and longform articles → deduplicate → candidate workbook
 ```
 
-## Why compress before screening
+## Why compress free submission sources before screening
 
 Backlink exports can contain repeated referring domains, repeated target–domain pairs, irrelevant networks, and multiple URLs pointing to the same submission route. Normalize and consolidate the raw files first, then prioritize domains for site-level review. The repository intentionally contains no real brand list, business dataset, account detail, historical submission record, or project-specific threshold.
 
@@ -88,19 +66,20 @@ The installed skills can then be invoked directly:
 $backlink-expansion-matrix
 $backlink-source-prep
 $backlink-batch-expansion
-$backlink-quality-expansion
 $backlink-free-longform-expansion
 $backlink-workbook-delivery
 ```
 
 ## Complete practical tutorial
 
+Use Steps 2–6 for free submission. Start with screening if you already have a prepared source pool. For free self-publishing only, go directly to Step 7. Deliver each requested track in its own workbook.
+
 ### Step 0: Freeze the scope
 
 Provide Codex with:
 
 - canonical brand names and websites;
-- whether the batch track, quality track, or both are required;
+- whether free submission, free self-publishing, or both are required;
 - existing prospect workbooks, historical submissions, and frozen batches;
 - whether the target means “top up to N” or “create a new batch of N”;
 - batch size;
@@ -114,9 +93,8 @@ Suggested starting prompt:
 
 ```text
 Use $backlink-expansion-matrix to start a dual-track backlink expansion project.
-The target brands are ...; top up the batch track to ... rows and the quality track to ... rows.
-Historical submissions are located at ...; each final workbook needs Free and Paid sheets.
-Freeze the scope and report missing inputs first. Do not perform real submissions.
+Top up free submission to N entries and free self-publishing to M platforms for the specified brands.
+Deduplicate against the specified history and deliver one workbook per track.
 ```
 
 ### Step 1: Create a working directory
@@ -131,8 +109,8 @@ workspace/
 │   ├── historical-prospects/
 │   └── historical-submissions/
 ├── 02-candidate-pools/
-│   ├── batch-track/
-│   └── quality-track/
+│   ├── free-submission/
+│   └── free-publishing/
 ├── 03-deliverables/
 └── 04-process-and-qa/
 ```
@@ -212,19 +190,18 @@ excluded-records-<rows>-rows.csv
 
 A high-authority generic site is not automatically a submission platform. A small vertical directory should not be discarded solely because its authority is low.
 
-### Step 6: Screen the batch track
+### Step 6: Screen free submission routes
 
 Invoke:
 
 ```text
-Use $backlink-batch-expansion to expand the batch-submission track from the priority pool.
+Use $backlink-batch-expansion to expand the free submission track from the priority pool.
 Favor scale. Allow registration, login, CAPTCHA, manual review, and nofollow.
 Exclude opportunities requiring a formal article, mandatory reciprocal link or badge,
-or carrying a clear deletion risk. Output executable, reserve, and excluded pools.
-Do not build the final workbook yet.
+or carrying a clear deletion risk. Output candidates with evidence of a free route, plus internal reserve and excluded pools.
 ```
 
-If an explicit entry cannot be found but the domain remains useful, place it in the reserve pool instead of inventing `/submit`. Different real submission objects on the same domain may be retained; paths resolving to the same form should be consolidated.
+Keep unverified entry points and unknown fees in the internal reserve. Record paid-only routes as excluded. Different real submission objects on the same domain may be retained; paths resolving to the same form should be consolidated.
 
 Validate the pool:
 
@@ -234,19 +211,9 @@ python3 skills/backlink-batch-expansion/scripts/validate_candidate_pool.py \
   --report /path/to/candidate-pool-qa.json
 ```
 
-### Step 7: Screen the quality track
+### Step 7: Find free self-publishing platforms
 
-Invoke:
-
-```text
-Use $backlink-quality-expansion to expand the editorial quality track.
-Evaluate topic fit, admission difficulty, and expected return separately.
-Prefer official contribution guidelines and editorial policies as evidence.
-Output free, paid or fee-unknown, reserve, and excluded pools.
-Do not write the article, contact editors, or pay.
-```
-
-If the same publication offers both free editorial contribution and paid branded content, both can be retained as separate opportunities with separate URLs, conditions, and fees. An unknown fee must not be classified as free.
+Follow [Finding self-publishing platforms](#finding-self-publishing-platforms). Record the native author entry point and public longform evidence from a regular author. If fees, review, or body links can only be verified after login, record them as trial items and count the platform as a candidate.
 
 ### Step 8: Deduplicate history and freeze batches
 
@@ -265,19 +232,15 @@ Deduplication has three layers:
 2. entry-level judgment within the same platform domain;
 3. historical submissions, earlier batches, and cross-track conflicts.
 
-The same entry cannot appear in both tracks. A real tool-submission route and a separate editorial-contribution route on the same domain may both remain.
+A real tool submission route and an independent native writing route on the same domain may both be retained when each meets its own track criteria. Count self-publishing candidates by distinct publishing service.
 
-### Step 9: Build execution workbooks
+### Step 9: Build one workbook per track
 
-The default is one workbook per track with `Free` and `Paid` sheets. Visible columns are:
+Free submission uses a single `Free` sheet by default. The visible columns are Domain, URL, Submission conditions, and Suitable brand websites. Paid-only and fee-unknown items stay in the internal candidate pool.
 
-```text
-Domain | URL | Submission conditions | Suitable brand websites
-```
+Free self-publishing uses one candidate workbook. Put Domain, Publishing entry, Publishing conditions, Suitable brand websites, and Main user languages first. Keep the public article or directory, body-link evidence, and trial status available.
 
-Confirmed-free routes go to `Free`. Confirmed-paid routes go to `Paid`. Fee-unknown routes also go to `Paid`, with “fee to be confirmed” stated in the conditions and counted separately in QA. Provenance, evidence, status, and internal IDs remain in the internal candidate pool.
-
-Validate the delivery CSV before creating XLSX:
+Validate the four-column CSV before creating the free submission workbook:
 
 ```sh
 python3 skills/backlink-workbook-delivery/scripts/validate_delivery_csv.py \
@@ -285,7 +248,7 @@ python3 skills/backlink-workbook-delivery/scripts/validate_delivery_csv.py \
   --report /path/to/delivery-qa.json
 ```
 
-After creating XLSX, reimport it to check sheet names, columns, row counts, and formula errors. Visually inspect the top, bottom, and newly appended region of every sheet. Visual inspection does not replace data validation.
+Reimport both XLSX deliverables to check headers, counts, duplicates, evidence links, and layout.
 
 ### Step 10: Feed execution results into the next batch
 
@@ -298,7 +261,7 @@ After real execution begins, collect a user-approved feedback sample from the fi
 - brand fit;
 - submitted, awaiting review, published, rejected, or outcome unknown.
 
-If route failure, forced payment, or brand mismatch rises materially, adjust ordering and screening before generating the next batch. Candidate count, actual submissions, and public placements must remain separate metrics.
+If route failure, forced payment, or brand mismatch rises materially, adjust ordering and screening before generating the next batch. Once self-publishing trials return results, record fees, review, and public body links. Report candidate counts, actual submissions, and public results separately.
 
 ## Common invocation patterns
 
@@ -309,38 +272,38 @@ Use $backlink-source-prep to inventory and prepare these exports. Deliver only t
 consolidated pool, exclusions, priority pool, and statistical report. Stop before site screening.
 ```
 
-### Top up the batch track
+### Top up free submission
 
 ```text
-Use $backlink-batch-expansion to top up the existing batch workbook from A to B rows.
+Use $backlink-batch-expansion to top up the existing free submission workbook from A to B rows.
 Add only B-A rows and preserve existing batch membership.
 ```
 
-### Create a new quality batch
+### Top up free self-publishing
 
 ```text
-Use $backlink-quality-expansion to create N new editorial prospects.
-Balance topic fit, admission difficulty, and expected return. Do not classify unknown fees as free.
+Use $backlink-free-longform-expansion to top up the candidate pool to N platforms.
+Keep a native author entry point and public longform evidence for each platform.
 ```
 
 ### Deduplication and workbook delivery only
 
 ```text
 Use $backlink-workbook-delivery with the screened pools and historical submissions.
-Only deduplicate, freeze batches, split Free/Paid sheets, and run QA. Do not research new sites.
+Deliver each track in its own format. Check historical duplicates and frozen batches.
 ```
 
 ## Acceptance checklist
 
 - Source files were not overwritten.
 - Every prospect retains traceable provenance.
-- Batch and quality tracks did not use the same screening threshold.
-- Fee-unknown prospects were not reported as free.
+- Free submission entries have evidence of a free basic route.
+- Self-publishing candidates have author entry and longform evidence, with account-level unknowns marked for trial.
 - Normalized URLs, platform domains, historical files, and frozen batches were checked.
 - Exported batches were not reassigned.
 - Workbooks expose only requested columns.
 - Workbooks were reimported and visually inspected.
-- Deliverables are labeled as execution candidates.
+- Deliverables distinguish submission candidates from platforms awaiting a posting trial.
 - A reachable page, existing form, or HTTP 200 was not reported as a completed submission or placement.
 
 ## Data and execution boundaries
@@ -362,7 +325,7 @@ Only deduplicate, freeze batches, split Free/Paid sheets, and run QA. Do not res
     ├── backlink-expansion-matrix/
     ├── backlink-source-prep/
     ├── backlink-batch-expansion/
-    ├── backlink-quality-expansion/
+    ├── backlink-free-longform-expansion/
     └── backlink-workbook-delivery/
 ```
 

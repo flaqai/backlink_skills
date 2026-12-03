@@ -1,18 +1,18 @@
 ---
 name: backlink-batch-expansion
-description: "Build and maintain a reusable backlink-submission candidate pool with global deduplication, fee and brand classification, configurable batch exports, and executor feedback. Use for large-scale directory, tool-listing, startup-database, community, or resource-page backlink expansion; do not use for editorial guest-post production or actual submission without separate authorization."
+description: "Use when expanding a pool of free directory, tool-listing, startup-database, community-profile, or resource-page submission candidates, including deduplication, batch exports, and execution feedback."
 ---
 
-# 外链批量扩量
+# 免费提交平台扩量
 
 将大量来源整理成一个可持续更新的批量提交候选库，再从总库自动生成执行批次。核心目标是减少重复研究、重复查重和重复制表，同时明确区分候选、已核验、已提交和已收录。
 
-在 `backlink-expansion-matrix` 端到端流程中，本技能只负责批量线筛选、分类和候选池，不直接修改最终工作簿；完成后交给 `backlink-workbook-delivery` 统一去重、冻结批次和制表。单独调用本技能且用户明确要求工作簿时，仍可按下述交付规则直接生成。
+在 `backlink-expansion-matrix` 端到端流程中，本技能只负责免费提交线的筛选、分类和候选池，不直接修改最终工作簿；完成后交给 `backlink-workbook-delivery` 统一去重、冻结批次和制表。单独调用本技能且用户明确要求工作簿时，仍可按下述交付规则直接生成。
 
 ## 适用边界
 
 - 适用于工具目录、产品导航、创业项目库、社区资料页和资源推荐页等批量提交机会。
-- 文章投稿线单独处理，不把必须写正式文章或新闻稿的入口混入批量提交表。
+- 自主长文平台走免费发文线。必须写正式文章或新闻稿的入口排除在免费提交表之外。
 - 候选表不是提交授权，也不证明入口有效、链接可控、提交成功、页面公开或已被搜索引擎收录。
 - 未经用户授权，不注册、不登录、不付款、不提交、不联系站方。
 - 若筛选阶段不做逐站人工核验，必须把交付物明确标为“待执行候选”，并把确认成本交给执行人员在真实提交时记录。
@@ -29,7 +29,7 @@ description: "Build and maintain a reusable backlink-submission candidate pool w
 2. **分片研究**：只有用户明确要求并行时，才把互不重叠的来源或候选范围交给子代理。先登记分片编号、负责代理、来源范围、输出文件和状态。每个子代理只写自己的中间文件，不能同时修改总库或最终工作簿。
 3. **单点合并**：主代理统一标准化域名和 URL、全局查重、分类、分配品牌并维护状态。
 4. **轻量入口识别**：按授权检查公开首页、页脚和少量常见路径；不扫描全站，不绕过验证码或安全验证。没有发现入口不等于网站无机会，应转入备用池。
-5. **一次分类**：费用、入口类型、品牌适配、候选池和风险只在总库中判断一次。只有找到明确提交入口或满足用户的宽松收录规则时才进入可执行池；仅有首页、联系页或待确认入口的记录进入备用池。
+5. **一次分类**：费用、入口类型、品牌适配、候选池和风险只在总库中判断一次。找到明确提交入口或满足用户的宽松收录规则后，免费基础路线有依据的记录才进入免费提交池；仅有首页、联系页或待确认入口的记录进入备用池。
 6. **自动分批**：批次大小作为参数。已导出的批次编号冻结；改变批次大小只影响尚未分配的记录。
 7. **机械导出**：从总库生成每个批次的工作簿，避免逐批重新研究、查重和制表。
 8. **回写结果**：执行人员提交时记录真实费用、登录要求、强制回链、有效性和提交结果，供下一批调整排序和排除规则。
@@ -42,7 +42,7 @@ description: "Build and maintain a reusable backlink-submission candidate pool w
 
 ## 候选保留规则
 
-批量线以扩量为先，允许注册、登录、验证码、人工审核、较长产品资料和 `nofollow`。排除以下对象：
+免费提交线以扩量为先，允许注册、登录、验证码、人工审核、较长产品资料和 `nofollow`。排除以下对象：
 
 - 必须发布正式文章或新闻稿；
 - 强制回链、强制徽章或存在明确删除风险；
@@ -53,9 +53,9 @@ description: "Build and maintain a reusable backlink-submission candidate pool w
 
 ## 费用与证据
 
-- 明确存在可用的免费基础路线才能进入免费组；允许同站另有可选付费升级。
-- 明确收费进入付费组。
-- 免费路线本身是否存在尚未确认时，不得因为“可能免费”或“未看到收费”写成免费。若交付结构只有“免费”和“付费”，暂放付费组，并在投递条件中写“费用待确认”；统计时不得把它与明确付费混为一谈。
+- 明确存在可用的免费基础路线时纳入免费提交表。可选的付费升级照常记录。
+- 仅付费的入口记入内部排除表。
+- 费用待确认的入口记入内部备用池。补到免费基础路线的依据后再计入交付目标。
 - 保存具体入口 URL 和简短证据说明。搜索结果、公开页面或可读表单只证明候选存在，不证明链接一定可控或会被收录。
 
 ## 工作簿要求
@@ -66,7 +66,7 @@ description: "Build and maintain a reusable backlink-submission candidate pool w
 
 交付前至少检查：
 
-- 免费与付费两个工作表及列名符合要求；
+- 工作簿默认只有「免费」工作表，列名符合用户要求；
 - 总行数达到目标，且没有空域名、空 URL 或异常格式；
 - 完整 URL 全局唯一；同时从 URL 主机名重新计算根域名，不能只相信历史“域名”列；同一根域名的不同入口经过判断；
 - 不与历史已导出批次重复；

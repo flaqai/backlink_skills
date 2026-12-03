@@ -7,10 +7,10 @@
 | record_id | 稳定唯一编号，不能因 URL 格式变化而改变 |
 | root_domain | 标准根域名 |
 | normalized_url | 标准提交入口 URL |
-| line_type | 固定为“批量线”，用于与质量线分流 |
+| line_type | 沿用现有值「批量线」，对应矩阵的免费提交线 |
 | entry_type | 工具提交、产品目录、创业项目、社区、资源页等 |
 | condition | 执行人员需要知道的投递条件 |
-| fee_status | 明确免费、明确付费、费用待确认 |
+| fee_status | 明确免费、明确付费、费用待确认。免费提交表只导出明确免费的入口 |
 | suitable_brands | 一个或多个适合品牌 |
 | source | Semrush、资源页、历史候选表等来源 |
 | source_competitors | 提供该候选的竞品域名 |

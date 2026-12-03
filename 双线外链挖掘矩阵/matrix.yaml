@@ -1,4 +1,4 @@
-version: "1.2.0"
+version: "2.0.0"
 name: "双线外链挖掘矩阵"
 documentation:
   default: "README.md"
@@ -9,16 +9,15 @@ minimum_runtime:
   dependencies: "standard-library-only"
 execution_boundary: "RESEARCH_SCREENING_AND_LOCAL_DELIVERY_ONLY"
 tracks:
-  batch:
-    objective: "SCALE_FIRST_WITH_BOUNDED_EXCLUSIONS"
+  free_submission:
+    objective: "SCALE_CONFIRMED_FREE_SUBMISSION_ROUTES"
     skill: "backlink-batch-expansion"
-  quality:
-    objective: "BALANCE_TOPIC_FIT_ADMISSION_DIFFICULTY_AND_EXPECTED_RETURN"
-    skill: "backlink-quality-expansion"
-specialized_workflows:
-  free_longform_platform_pool:
+    status: "待执行候选"
+    delivery: "free_submission_workbook"
+  free_publishing:
     objective: "DISCOVER_SELF_PUBLISHING_PLATFORMS_FOR_TRIAL"
     skill: "backlink-free-longform-expansion"
+    status: "待试发"
     delivery: "single_candidate_workbook"
 orchestration:
   controller: "backlink-expansion-matrix"
@@ -36,16 +35,14 @@ skills:
     requires: ["backlink-expansion-matrix"]
   - id: "backlink-batch-expansion"
     role: "batch_track_screening"
-    requires: ["backlink-source-prep"]
-  - id: "backlink-quality-expansion"
-    role: "quality_track_screening"
-    requires: ["backlink-source-prep"]
+    requires: ["backlink-expansion-matrix"]
   - id: "backlink-free-longform-expansion"
     role: "self_publishing_platform_discovery"
     requires: ["backlink-expansion-matrix"]
   - id: "backlink-workbook-delivery"
     role: "deduplication_batch_freeze_and_delivery"
-    requires: ["backlink-batch-expansion", "backlink-quality-expansion"]
+    requires: ["backlink-expansion-matrix"]
+    accepts_tracks: ["free_submission", "free_publishing"]
 status_boundaries:
   highest_local_status: "待执行候选"
   prohibited_claims_without_external_evidence:

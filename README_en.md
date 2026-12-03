@@ -21,7 +21,7 @@ This is not a one-click link-spam tool. It does not promise acceptance, dofollow
 
 | Component | Best for | Main capabilities |
 |---|---|---|
-| [Dual-Track Backlink Prospecting Matrix](双线外链挖掘矩阵/README.md) | Expanding and screening prospects from Semrush, competitor backlinks, historical workbooks, and public sources | Source compression, batch and editorial tracks, historical deduplication, frozen batches, Free/Paid workbooks, mechanical and visual QA |
+| [Dual-Track Backlink Prospecting Matrix](双线外链挖掘矩阵/README.md) | Find free submission routes and free self-publishing platforms | Submission prospects, platforms awaiting trial, historical deduplication, and workbooks |
 | [`SPD V1 Batch`](submit-product-directories-v1-batch/SKILL.md) | Large, prequalified URL lists | Normalize, deduplicate, shard, verification-first queues, sequential form execution, recovery, throughput records |
 | [`SPD V2 Quality`](submit-product-directories-v2-quality/SKILL.md) | Small quality-first campaigns | Up to 10 sites per batch, audience and SEO quality gates, action-level authorization, evidence and durability checks |
 | [`writer`](writer/SKILL.md) | General website SEO articles | Brief, outline, fact-checking, SEO audit, rewrite, humanization, images, file packaging |

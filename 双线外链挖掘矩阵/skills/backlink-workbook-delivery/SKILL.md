@@ -1,34 +1,24 @@
 ---
 name: backlink-workbook-delivery
-description: "Deduplicate screened backlink candidates against history and frozen batches, assign configurable batches, build free and paid execution workbooks, and perform mechanical plus visual QA. Use after screening; do not research new sites or claim submission outcomes."
+description: Use when delivering free submission candidates or self-publishing platform candidates as deduplicated workbooks after screening.
 ---
 
-# 外链表格交付
+# 免费外链表格交付
 
-把已经完成线路筛选的候选池变成可执行工作簿。此技能负责去重、批次冻结、费用分表、品牌显示、机械检查和视觉检查，不重新研究网站。
+接收各线已经筛出的记录，按 [工作簿交付合同](references/workbook-contract.md) 分别去重和制表。候选证据随记录保留，研究缺口交回对应筛选流程。
 
-## 输入要求
+## 免费提交表
 
-每条候选至少有标准域名、完整 URL、投递条件、费用状态、适合品牌、来源和证据。批量线与质量线必须明确标记，不能混成无法追溯的总表。
+- 沿用域名、入口 URL、投递条件、费用、品牌、来源和证据的输入字段。
+- 默认交付「免费」工作表，可见列为「域名」「URL」「投递条件」「适合品牌网站」。免费基础路线已有依据的记录才计入工作簿。已导出的批次按 [去重与批次冻结](references/dedup-and-batches.md) 保留。
+- 从内部候选库选择费用状态为「明确免费」的记录，再用 `scripts/validate_delivery_csv.py` 校验四列导出数据。真实投递结果由执行人员或授权流程回写。
 
-## 去重和批次
+## 免费发文表
 
-按标准 URL、根域名和入口类型处理重复；与历史已投表、已导出批次和本次另一线路交叉检查。详细规则见 [references/dedup-and-batches.md](references/dedup-and-batches.md)。
+- 接收站内作者入口、普通作者公开文章或目录、语种和发布条件。按实际发布服务和历史正式清单去重。
+- 交付一份「平台清单」工作簿，保留发布证据和「待试发」状态。按免费发文技能指定的列顺序制表。登录后才可确认的条件保留原待核标记。
+- 回读检查发布入口和公开文章证据链接。免费发文的数量以独立平台为单位。
 
-## 工作簿
+## 校验和状态
 
-使用环境中的电子表格技能和工作簿工具创建或修改 XLSX。保留源文件并另存新版本。默认每个线路一个工作簿，包含“免费”和“付费”两个工作表；最终可见列为：域名、URL、投递条件、适合品牌网站。具体合同见 [references/workbook-contract.md](references/workbook-contract.md)。
-
-若用户要求执行跟踪表，可在品牌下分别增加执行日期和执行情况列；未要求时不得擅自增加可见字段。
-
-## 质量检查
-
-1. 在生成工作簿前，对导出 CSV 运行 `scripts/validate_delivery_csv.py`。
-2. 检查目标行数、空值、URL、重复、费用分组、品牌名称和历史冲突。
-3. 重新导入生成后的工作簿，检查工作表名、列名、数据行、公式错误和隐藏辅助列。
-4. 渲染并查看每张表顶部、底部和新增区域。视觉检查不能替代数据检查。
-5. 输出质量检查报告，记录源文件、去重数量、最终行数和状态边界。
-
-## 完成边界
-
-最终文件只能称为“执行表”或“待执行候选表”。没有提交回执和公开页证据时，不得称为已投递、已发布或已收录。
+核对各线目标行数、空值、入口、重复、历史冲突和表头。重新导入 XLSX 检查数据、工作表和公式错误，检查顶部、底部及新增区域。结果按「待执行候选」或「待试发」标记，并按回执和公开页面记录实际执行结果。
