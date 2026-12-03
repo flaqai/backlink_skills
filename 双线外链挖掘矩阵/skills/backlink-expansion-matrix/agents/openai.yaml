@@ -1,4 +1,4 @@
 interface:
-  display_name: "外链扩量总控"
-  short_description: "统筹免费提交与免费发文两条路径的找站、去重、筛选和表格交付"
+  display_name: "可持续免费外链扩量"
+  short_description: "持续扩充免费提交和免费发文候选，复用历史记录，去重分批交付"
   default_prompt: "使用 $backlink-expansion-matrix 补充免费提交和免费发文候选，按各自口径去重和交付。"

@@ -1,6 +1,6 @@
-# 双线外链挖掘矩阵
+# 可持续免费外链扩量
 
-[English](README.md) · 简体中文 · 版本 2.0.2 · [MIT 许可证](LICENSE)
+[English](README.md) · 简体中文 · 版本 2.0.3 · [MIT 许可证](LICENSE)
 
 用这套 Codex 技能找免费外链机会。先选要做的线，两条线可以单独运行，也可以一起做。
 

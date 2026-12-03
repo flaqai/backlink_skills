@@ -1,6 +1,6 @@
-# Dual-Track Backlink Prospecting Matrix
+# Sustainable Free Backlink Prospecting
 
-English · [简体中文](README.zh-CN.md) · Version 2.0.2 · [MIT License](LICENSE)
+English · [简体中文](README.zh-CN.md) · Version 2.0.3 · [MIT License](LICENSE)
 
 Use these Codex skills to find two kinds of free backlink opportunities. Run either track on its own or use them together.
 
