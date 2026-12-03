@@ -13,6 +13,7 @@ description: "Orchestrate an end-to-end backlink expansion project from Semrush 
 
 ## 路由
 
+- 搜集或复核站内自主发文平台：使用 `backlink-free-longform-expansion`。从公开资源找作者入口和普通作者长文，按待试发候选交付。
 - 缺少标准候选源表，或需要整理 Semrush 导出：使用 `backlink-source-prep`。
 - 工具目录、产品导航、创业项目库、社区资料页和资源推荐页：使用 `backlink-batch-expansion`。
 - 文章投稿、行业媒体、编辑资源页和专家贡献计划：使用 `backlink-quality-expansion`。
@@ -22,7 +23,7 @@ description: "Orchestrate an end-to-end backlink expansion project from Semrush 
 
 ## 端到端顺序
 
-1. 冻结范围并登记原始文件，不覆盖源文件。
+1. 冻结范围，登记并保留原始文件。只收集自主发文平台时，直接按专用技能发现、去重和交付。
 2. 将自然搜索竞品、反向链接差异、引荐域名、历史表和公开资源整理成可追溯源表。
 3. 标准化 URL 和域名，记录来源文件、目标品牌和来源竞品；先压缩数据，再做站点级判断。
 4. 按入口性质分流到批量线或质量线。无法判断的进入备用池，不强行归类。

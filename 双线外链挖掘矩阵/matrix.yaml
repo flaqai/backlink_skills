@@ -1,4 +1,4 @@
-version: "1.1.1"
+version: "1.2.0"
 name: "双线外链挖掘矩阵"
 documentation:
   default: "README.md"
@@ -15,6 +15,11 @@ tracks:
   quality:
     objective: "BALANCE_TOPIC_FIT_ADMISSION_DIFFICULTY_AND_EXPECTED_RETURN"
     skill: "backlink-quality-expansion"
+specialized_workflows:
+  free_longform_platform_pool:
+    objective: "DISCOVER_SELF_PUBLISHING_PLATFORMS_FOR_TRIAL"
+    skill: "backlink-free-longform-expansion"
+    delivery: "single_candidate_workbook"
 orchestration:
   controller: "backlink-expansion-matrix"
   source_preparation: "backlink-source-prep"
@@ -35,6 +40,9 @@ skills:
   - id: "backlink-quality-expansion"
     role: "quality_track_screening"
     requires: ["backlink-source-prep"]
+  - id: "backlink-free-longform-expansion"
+    role: "self_publishing_platform_discovery"
+    requires: ["backlink-expansion-matrix"]
   - id: "backlink-workbook-delivery"
     role: "deduplication_batch_freeze_and_delivery"
     requires: ["backlink-batch-expansion", "backlink-quality-expansion"]

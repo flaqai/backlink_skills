@@ -7,6 +7,8 @@ description: "Screen and expand editorial backlink opportunities such as guest a
 
 筛选值得投入内容或沟通成本的文章投稿、行业媒体、专家贡献和编辑型资源机会。目标不是只追求高权重，也不是只追求数量，而是在主题适配、准入难度和预期回报之间取得平衡。
 
+需要扩充站内自主发文平台时，使用 `backlink-free-longform-expansion`。需要筛选编辑投稿、行业媒体和专家贡献机会时，使用本技能评估主题适配、准入难度和预期回报。
+
 ## 输入
 
 可以接收 Semrush 优先候选、竞品真实引荐域名、行业媒体名单、资源推荐页、公开投稿指南和历史候选表。候选来源本身不等于投递资格。

@@ -1,6 +1,6 @@
 # Dual-Track Backlink Prospecting Matrix
 
-English · [简体中文](README.zh-CN.md) · Version 1.1.1 · [MIT License](LICENSE)
+English · [简体中文](README.zh-CN.md) · Version 1.2.0 · [MIT License](LICENSE)
 
 This open-source Codex skill suite separates backlink prospecting into two independent tracks: high-volume submission candidates and higher-investment editorial opportunities. A shared source, deduplication, batching, and workbook contract connects both tracks.
 
@@ -21,7 +21,28 @@ The matrix helps acquire, compress, screen, deduplicate, and package prospects. 
 | `backlink-source-prep` | Prepare organic competitors, Backlink Gap exports, referring domains, and public lists | Source register, consolidated pool, exclusions, priority pool, summary |
 | `backlink-batch-expansion` | Screen directories, product listings, startup databases, community profiles, and resource pages | Executable batch pool, reserve pool, exclusions |
 | `backlink-quality-expansion` | Screen guest articles, industry publications, expert contributions, and editorial resource pages | Free editorial prospects, paid or fee-unknown prospects, exclusions |
+| `backlink-free-longform-expansion` | Find platforms with native author publishing and public longform articles | One deduplicated workbook of candidates awaiting a posting trial |
 | `backlink-workbook-delivery` | Deduplicate history and tracks, freeze batches, build workbooks, and run QA | Free/paid workbooks, dedup log, QA report |
+
+### Finding self-publishing platforms
+
+Use this workflow to build a candidate list for public longform publishing from an author account. The list is ready for evaluation in a later posting trial.
+
+1. **Start with public discovery.** Search curated resource pages, publishing guides, and terms in the target languages. Try `"start writing" "explore articles"`, `"publish an article" "create an account"`, or their local equivalents. Backlink exports are an optional source when requested.
+2. **Deduplicate before screening.** Check the current list, formally delivered lists, and submission history. Count aliases and redirects of the same publishing service once. Raw research leads that were never delivered or submitted can be reconsidered.
+3. **Save two pieces of evidence per platform.** Keep an on-platform registration or writing entry point and a public longform article by a regular user, or a directory that shows such articles. A clickable text link in the article body helps prioritize the candidate. Known paid-only access, closed registration, or mandatory editorial review before every article are grounds for exclusion. Focus on platforms with a shared author and reader experience.
+4. **Put account-level unknowns in the trial notes.** Mark each candidate as awaiting a posting trial. Record known limits now and confirm costs, publishing permissions, review, and body-link behavior during a separately authorized trial.
+5. **Deliver one workbook.** Put Domain, Publishing entry, Publishing conditions, Suitable brand websites, and Main user languages first. Follow with Platform, Public article or directory, Body-link evidence, and Trial status. Read back the workbook to check counts, duplicates, links, and layout.
+
+Suggested starting prompt:
+
+```text
+Use $backlink-free-longform-expansion to top up the self-publishing candidate pool to N platforms.
+Use public resource pages and publishing guides in the specified languages.
+Deduplicate against the existing workbook and the lists of previously delivered or submitted platforms.
+Keep an author entry point and public longform evidence for each platform. Mark account-level unknowns for the posting trial.
+Deliver one workbook in the default column order.
+```
 
 ## Workflow
 
@@ -68,6 +89,7 @@ $backlink-expansion-matrix
 $backlink-source-prep
 $backlink-batch-expansion
 $backlink-quality-expansion
+$backlink-free-longform-expansion
 $backlink-workbook-delivery
 ```
 

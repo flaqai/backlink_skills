@@ -1,0 +1,4 @@
+interface:
+  display_name: "免费长文平台扩量"
+  short_description: "收集可自主发布公开长文的平台，核对作者入口与普通用户样文"
+  default_prompt: "使用 $backlink-free-longform-expansion 从公开推荐页扩充自主发文候选，和历史清单去重，把需登录确认的条件留到试发。"
