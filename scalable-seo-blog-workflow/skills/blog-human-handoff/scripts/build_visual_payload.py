@@ -886,7 +886,8 @@ def render_payload_pair(
         mode=title_transfer_mode, body=body_with_cards, seo_title=html.escape(seo_title),
         tags=html.escape(tags), description=html.escape(description), excerpt_html=excerpt_html,
     )
-    rendered = rendered.replace('<html lang="zh-CN">', '<html lang="' + html.escape(language, quote=True) + '">', 1)
+    _rtl_attr = ' dir="rtl"' if language.split("-")[0].lower() in {"ar", "fa", "ur", "he"} else ""
+    rendered = rendered.replace('<html lang="zh-CN">', '<html lang="' + html.escape(language, quote=True) + '"' + _rtl_attr + '>', 1)
     rendered_markdown = """<!-- {template_id}@{template_version}: compiler-generated Markdown companion -->
 
 # {title}
