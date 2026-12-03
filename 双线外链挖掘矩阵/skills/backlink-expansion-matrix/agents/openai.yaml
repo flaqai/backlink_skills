@@ -1,4 +1,4 @@
 interface:
-  display_name: "可持续免费外链扩量"
+  display_name: "SEO免费外链扩量工作流"
   short_description: "持续扩充免费提交和免费发文候选，复用历史记录，去重分批交付"
   default_prompt: "使用 $backlink-expansion-matrix 补充免费提交和免费发文候选，按各自口径去重和交付。"

@@ -21,7 +21,7 @@
 
 | 内容 | 适合场景 | 核心特点 |
 |---|---|---|
-| [可持续免费外链扩量](双线外链挖掘矩阵/README.zh-CN.md) | 扩充免费提交入口和免费自主发文平台 | 免费提交候选、待试发平台、历史去重及工作簿 |
+| [SEO免费外链扩量工作流](双线外链挖掘矩阵/README.zh-CN.md) | 扩充免费提交入口和免费自主发文平台 | 免费提交候选、待试发平台、历史去重及工作簿 |
 | [`SPD V1 Batch`](submit-product-directories-v1-batch/SKILL.md) | 已经有一批合法、相关的目录 URL，希望用 Codex 批量推进 | URL 规范化、去重、分片、验证优先、逐站提交、断点恢复、吞吐统计 |
 | [`SPD V2 Quality`](submit-product-directories-v2-quality/SKILL.md) | 希望 Codex 按顺序少量提交，更重视渠道质量和长期价值 | 每批最多 10 个站点、质量门槛、逐动作授权、证据记录、发布后质量检查 |
 | [`writer`](writer/SKILL.md) | 官网博客、教程、对比、榜单、解释文等通用 SEO 内容 | 选题、提纲、事实核查、SEO 审计、改写、humanization、图片与文件打包 |
@@ -182,7 +182,7 @@ CAPTCHA、Turnstile、2FA、Passkey、邮箱/手机验证等必须由网站原�
 ├── README_*.md                       # 其他语言基础说明
 ├── Free-backlink-list.md             # 免费外链候选清单（Markdown）
 ├── assets/                           # README 主视觉与 Star 趋势图
-├── 双线外链挖掘矩阵/                 # 可持续免费外链扩量技能
+├── 双线外链挖掘矩阵/                 # SEO免费外链扩量工作流技能
 │   ├── README.md
 │   ├── matrix.yaml
 │   └── skills/

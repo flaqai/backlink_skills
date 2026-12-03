@@ -1,8 +1,8 @@
-# Sustainable Free Backlink Prospecting
+# Free Backlink Prospecting Workflow for SEO
 
 English · [简体中文](README.zh-CN.md) · Version 2.0.3 · [MIT License](LICENSE)
 
-Use these Codex skills to find two kinds of free backlink opportunities. Run either track on its own or use them together.
+Use these Codex skills to find free submission routes and self-publishing platforms. Run either track on its own or use them together. Reuse historical records to deduplicate each batch, then use execution feedback to improve the next one.
 
 ## Two tracks
 
