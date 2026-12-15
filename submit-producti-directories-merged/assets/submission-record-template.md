@@ -27,7 +27,8 @@
 仅用户报告已提交：Status: submitted — user reported；Evidence reference 引用用户消息，Exact result 注明未获站点回执；不补填未观察到的提交次数或公开页
 去重未能确认后直接尝试：Direct-attempt authorization: [授权引用]
 多次业务提交或发信：写 Attempt log，记前次未生效的依据和修正
-登录链接请求：Login-link requests: [实际次数]/4，并写 Attempt log
+登录链接请求：Login-link requests: [实际次数]/4，并写 Attempt log；续跑可填 Login-link stage 和 Login-link evidence
+带取证的提交入口自动维护：Form interaction attempts、Submit observation、Submission run
 人工验证：Handover page、Fields entered、Follow-up
 模型完成验证码：在 Exact result 和 Evidence reference 简记结果；验证交互不计入 Form submit attempts，不当作站点提交回执
 产品点赞和评论：默认授权；在 Exact result 和 Evidence reference 简记对象、实际评论及结果，不计入目录表单提交次数

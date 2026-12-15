@@ -108,6 +108,11 @@ USER_REPORTED_SUBMISSION = "submitted — user reported"
 EMAIL_SENT_STATUS = "email sent — awaiting reply"
 EMAIL_UNKNOWN_STATUS = "email send outcome unknown"
 EMAIL_STATUSES = {EMAIL_SENT_STATUS, EMAIL_UNKNOWN_STATUS}
+LOGIN_LINK_STAGES = {"waiting for mail", "mail received", "signed in", "confirmed ineffective"}
+UNCONFIRMED_SUBMIT_OBSERVATIONS = {"dispatch uncertain", "request observed"}
+SUBMIT_OBSERVATIONS = UNCONFIRMED_SUBMIT_OBSERVATIONS | {
+    "not dispatched", "client validation blocked", "rejected without effect", "receipt matched",
+}
 EMAIL_ROUTE = "contact email backlink request"
 ALLOWED_MAILBOX_PRE_SEND_CHECKS = {
     "cleared",
@@ -236,7 +241,8 @@ def parse_record(text: str) -> tuple[dict[str, str], list[dict[str, object]]]:
         end = headings[index + 1].start() if index + 1 < len(headings) else len(text)
         body = text[heading.end():end]
         fields = parse_fields(body)
-        sites.append({"name": heading.group(1).strip(), "fields": fields, "body": body})
+        sites.append({"name": heading.group(1).strip(), "fields": fields, "body": body,
+                      "body_start": heading.end(), "body_end": end})
     return controls, sites
 
 
@@ -366,6 +372,29 @@ def audit_lean(text: str, controls: dict, sites: list,
         if (form > 1 or login > 0 or email > 1) and not re.search(
                 r"### Attempt log\s*\n\s*\n?-\s+\S", str(site.get("body", ""))):
             errors.append(f"{name}: multiple form or email attempts, or any login-link request, need an Attempt log")
+        if "Login-link stage" in fields:
+            if fields["Login-link stage"] not in LOGIN_LINK_STAGES:
+                errors.append(f"{name}: invalid Login-link stage")
+            if not present(fields, "Login-link evidence"):
+                errors.append(f"{name}: Login-link stage needs a controlled evidence reference")
+        if "Form interaction attempts" in fields:
+            interaction = re.fullmatch(r"(\d+)\s*/\s*(\d+)", fields["Form interaction attempts"])
+            if interaction is None:
+                errors.append(f"{name}: Form interaction attempts must use count/limit")
+            else:
+                actions, action_limit = map(int, interaction.groups())
+                if not form <= actions <= action_limit or not 1 <= action_limit <= 4:
+                    errors.append(f"{name}: Form interaction attempts conflicts with business attempts or limit")
+                if actions and (form_authorization == "prefill only" or authorization != "authorized"):
+                    errors.append(f"{name}: form interaction without submission authorization")
+        if "Submit observation" in fields:
+            observation = fields["Submit observation"]
+            if observation not in SUBMIT_OBSERVATIONS:
+                errors.append(f"{name}: invalid Submit observation")
+            elif (observation in UNCONFIRMED_SUBMIT_OBSERVATIONS) != (status == "submission outcome unknown"):
+                errors.append(f"{name}: Submit observation conflicts with outcome")
+            if not present(fields, "Evidence reference"):
+                errors.append(f"{name}: Submit observation requires evidence")
         if status in final_form and form < 1 and submitted_by != "user":
             errors.append(f"{name}: form outcome requires Form submit attempts")
         if status in in_progress or form or (status in final_form and submitted_by != "user"):
