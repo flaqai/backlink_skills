@@ -48,16 +48,16 @@
 `Duplicate check` 可用 `not checked`、`cleared`、`duplicate confirmed`、`user-confirmed duplicate`、`inconclusive`、`not available`。沿用旧的 `— user-authorized direct attempt` 值也可。
 已填/提交表单应记录搜索证据，可合并在 `Evidence reference`。未能确认时写缺口和已授权直接尝试的引用 `Direct-attempt authorization`。重复状态保留命中证据。
 
-只记录发生的动作，数值格式为“已做次数/授权上限”：
+只记录发生的动作，数值格式为“已做次数/总尝试上限”：
 
-- `Form submit attempts: 1/1`：记录模型已发出或可能已发出的目录/资料页提交，默认上限一次；注册次数在结果中另记，不占目录投递次数。有证据确认被前端校验拦截且请求未发出的点击不计入；在 `Exact result` 简记原因并引用证据，无需另设点击计数字段。仅看到页面没变、没回执或服务端报错，不足以扣除次数。上限大于一时须有该站 `Retry authorization`。用户自行提交且模型核验到回执时，加 `Form submitted by: user`，不把用户操作计入模型次数；已有模型尝试仍保留。仅用户报告则用独立状态。
-- `Login-link requests: 1/1`：原生登录邮件链接请求，独立计数，不记成提交或联络邮件；额外请求的授权可写 `Login-link authorization`。
-- `Email send attempts: 1/1`：官方联络邮件，只允许一次。
-- 有多次提交、重试或登录请求时，附 `### Attempt log`，逐行写时间、动作类型、结果和证据；普通一次成功不另写日志。
+- `Form submit attempts: 1/4`：记录模型已发出或可能已发出的目录/资料页提交，默认最多 4 次；注册次数在结果中另记，不占目录投递次数。有证据确认被前端校验拦截且请求未发出的点击不计入；在 `Exact result` 简记原因并引用证据，无需另设点击计数字段。仅看到页面没变、没回执或服务端报错，不足以扣除次数。确认前次未生效且修正后才重试。用户自行提交且模型核验到回执时，加 `Form submitted by: user`，不把用户操作计入模型次数；已有模型尝试仍保留。仅用户报告则用独立状态。
+- `Login-link requests: 1/4`：原生登录邮件链接请求，独立计数。确认前次未生效且修正后才重试。
+- `Email send attempts: 1/4`：官方联络邮件发送次数。确认前次未发出且修正后才重试。
+- 多次业务提交、发信或有登录链接请求时，附 `### Attempt log`，逐行写时间、动作类型、结果和证据。重试写明前次未生效的依据和修正。
 
-例如两次明确的前端校验拦截后，第三次才发出投稿请求并收到 Pending，应记 `awaiting approval`、`Form submit attempts: 1/1`，把前两次拦截简记在结果中。旧记录原来按点击计数的，不自动扣减或重写；必须核对原始证据，不能拿新口径制造重投许可。
+例如两次明确的前端校验拦截后，第三次才发出投稿请求并收到 Pending，应记 `awaiting approval`、`Form submit attempts: 1/4`，把前两次拦截简记在结果中。旧记录原来按点击计数的，不自动扣减或重写；必须核对原始证据，不能拿新口径制造重投许可。
 
-已获本批去重不确定后直接尝试许可时，`Direct-attempt authorization` 引用现有批次授权，不为补字段再问一遍；真实许可缺失时不补造。该站额外提交已有明确许可时，把引用写入 `Retry authorization`，不只藏在结果说明中。
+已获本批去重不确定后直接尝试许可时，`Direct-attempt authorization` 引用现有批次授权，不为补字段再问一遍；真实许可缺失时不补造。
 
 人工验证附 `Handover page`（原页及待操作项）、`Fields entered`（验证墙挡住时用 `Prefill limitation`）和 `Follow-up`。表单或邮件结果不明附 `Handover page` 和 `Outcome checks`；无页面可保留时写明原因和恢复入口，按用户要求未查则据实注明，无需凑轮数。
 

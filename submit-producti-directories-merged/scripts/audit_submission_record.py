@@ -353,19 +353,19 @@ def audit_lean(text: str, controls: dict, sites: list,
         if form_authorization == "prefill only" and form:
             errors.append(f"{name}: prefill only does not authorize automated form submission")
 
-        if form_limit > 1 and not present(fields, "Retry authorization"):
-            errors.append(f"{name}: multiple form attempts require site-specific Retry authorization")
-        if login_limit > 1 and not present(fields, "Login-link authorization"):
-            errors.append(f"{name}: extra login-link requests require their own authorization")
-        if email_limit != 1 or email > 1:
-            errors.append(f"{name}: official Contact email allows one send attempt only")
+        if form_limit > 4 and not present(fields, "Retry authorization"):
+            errors.append(f"{name}: form attempt limit exceeds the default of four")
+        if login_limit > 4 and not present(fields, "Login-link authorization"):
+            errors.append(f"{name}: login-link attempt limit exceeds the default of four")
+        if email_limit > 4:
+            errors.append(f"{name}: email attempt limit exceeds the default of four")
         if (form + login + email or status in in_progress | EMAIL_STATUSES
                 or (status in final_form and submitted_by != "user")
                 or present(fields, "Fields entered")) and authorization != "authorized":
             errors.append(f"{name}: action without batch automation authorization")
-        if (form > 1 or login > 0) and not re.search(
+        if (form > 1 or login > 0 or email > 1) and not re.search(
                 r"### Attempt log\s*\n\s*\n?-\s+\S", str(site.get("body", ""))):
-            errors.append(f"{name}: multiple submits or login-link requests need an Attempt log")
+            errors.append(f"{name}: multiple form or email attempts, or any login-link request, need an Attempt log")
         if status in final_form and form < 1 and submitted_by != "user":
             errors.append(f"{name}: form outcome requires Form submit attempts")
         if status in in_progress or form or (status in final_form and submitted_by != "user"):
@@ -416,8 +416,8 @@ def audit_lean(text: str, controls: dict, sites: list,
             if check == "inconclusive — user-authorized direct attempt" and not present(
                     fields, "Direct-attempt authorization"):
                 errors.append(f"{name}: incomplete mailbox search needs direct-attempt authorization")
-            if status in EMAIL_STATUSES and email != 1:
-                errors.append(f"{name}: email outcome requires exactly one Send")
+            if status in EMAIL_STATUSES and email < 1:
+                errors.append(f"{name}: email outcome requires a Send attempt")
             root = normalize_platform_domain(fields.get("Platform domain", website))
             host = normalize_platform_domain(website)
             if not root or "." not in root or not (host == root or host.endswith("." + root)):

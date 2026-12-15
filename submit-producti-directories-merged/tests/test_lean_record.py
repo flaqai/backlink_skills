@@ -114,21 +114,22 @@ class LeanRecordTests(unittest.TestCase):
         self.assertTrue(result["valid"], result["errors"])
 
     def test_form_retry_and_login_link_are_separately_counted(self):
-        block = site(extra="""- Form submit attempts: 2/3
-- Retry authorization: user-site-specific-three-submits
-- Login-link requests: 1/1
+        block = site(extra="""- Form submit attempts: 2/4
+- Login-link requests: 2/4
 
 ### Attempt log
 
-- 12:00 | form submit 1 | no clear receipt | ev-first
-- 12:01 | login-link request 1 | authenticated | ev-login
-- 12:02 | form submit 2 | received for review; stopped | ev-second
+- 12:00 | form submit 1 | category rejected before submission | ev-first
+- 12:01 | login-link request 1 | connection failed before sending | ev-login-failure
+- 12:02 | login-link request 2 | authenticated after page reload | ev-login
+- 12:03 | form submit 2 | corrected category; received for review | ev-second
 """)
         result = MODULE.audit(record(block))
         self.assertTrue(result["valid"], result["errors"])
         for modified in (
-            block.replace("2/3", "4/3"),
-            block.replace("- Retry authorization: user-site-specific-three-submits", ""),
+            block.replace("2/4", "5/4"),
+            block.replace("2/4", "2/5"),
+            block.split("### Attempt log", 1)[0],
         ):
             self.assertFalse(MODULE.audit(record(modified))["valid"])
 
@@ -193,7 +194,7 @@ class LeanRecordTests(unittest.TestCase):
             block + "- Public listing URL: https://directory.test/tool/product\n"
         ))["valid"])
 
-    def test_official_contact_email_is_independent_and_single_send(self):
+    def test_official_contact_email_is_independent_and_retries_need_a_log(self):
         block = site("email sent — awaiting reply", extra="""- Action channel: official contact email
 - Email authorization: auth-email
 - Account alias: sender-alias
@@ -203,7 +204,16 @@ class LeanRecordTests(unittest.TestCase):
 - Email send attempts: 1/1
 """)
         self.assertTrue(MODULE.audit(record(block))["valid"])
-        self.assertFalse(MODULE.audit(record(block.replace("1/1", "2/2")))["valid"])
+        retried = block.replace("1/1", "2/4")
+        self.assertFalse(MODULE.audit(record(retried))["valid"])
+        retried += """
+### Attempt log
+
+- 12:00 | email 1 | rejected before sending | ev-send-error
+- 12:01 | email 2 | sent after correction | ev-send
+"""
+        self.assertTrue(MODULE.audit(record(retried))["valid"])
+        self.assertFalse(MODULE.audit(record(retried.replace("2/4", "2/5")))["valid"])
         self.assertFalse(MODULE.audit(record(block.replace("- Email authorization: auth-email", "")))["valid"])
         other = block.replace("Q1", "Q2").replace(
             "https://directory.test/submit", "https://www.directory.test/contact"
