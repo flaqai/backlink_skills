@@ -46,7 +46,7 @@ class SkydiveTests(unittest.TestCase):
         with patch.object(module, "_is_idle", side_effect=[True, False]), patch.object(
             module, "_command", side_effect=subprocess.TimeoutExpired("mock", 1)
         ):
-            result = self.visual.inspect(self.record, "Q1", self.page, "validation")
+            result = self.visual.inspect(self.record, "Q1", self.page, "interaction")
         self.assertEqual(result.state, "skydive_pending")
         self.connect.assert_not_called()
         for action in ("verify", "submit", "close-handover"):

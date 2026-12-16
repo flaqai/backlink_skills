@@ -91,6 +91,7 @@ def resume_verification(record_path, queue_id, page, *, read_pass_evidence):
             changes.update({
                 "Status": status,
                 "Verification handoff": "verified",
+                "Verification queued at": None,
                 "Verification evidence": proof,
                 "Verification target": None,
                 "Verification origin": None,

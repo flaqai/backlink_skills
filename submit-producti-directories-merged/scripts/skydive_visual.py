@@ -73,8 +73,20 @@ class SkydiveVisual:
         self.task_tabs = task_tabs
         self._original_pages = {}
 
-    def inspect(self, record_path, queue_id, page, check, *, timeout=35):
+    def inspect(self, record_path, queue_id, page, check, *, timeout=35, verification_closing=False):
         """The caller supplies the current brand's CDP page and permits desktop viewing."""
+        from verification_queue import device_visual_slot
+
+        if check == "validation":
+            _, site = find_site(Path(record_path), queue_id)
+            if not verification_closing or not site["fields"].get("Verification queued at"):
+                return VisualHandoff("verification_deferred")
+        with device_visual_slot() as acquired:
+            if not acquired:
+                return VisualHandoff("device_visual_busy")
+            return self._inspect(record_path, queue_id, page, check, timeout=timeout)
+
+    def _inspect(self, record_path, queue_id, page, check, *, timeout):
         question = CHECKS.get(check)
         if question is None:
             raise ValueError("这里只接受视觉检查类型")
@@ -115,7 +127,7 @@ class SkydiveVisual:
         try:
             page.bring_to_front()
         except Exception:
-            return self.resume(record_path, queue_id)
+            return self._resume(record_path, queue_id)
         try:
             code, result = _command(self.cli, "run", prompt, timeout=timeout)
             if code == 0 and result.get("state") == "result":
@@ -126,13 +138,21 @@ class SkydiveVisual:
         except (OSError, ValueError, subprocess.TimeoutExpired):
             pass
 
-        handoff = self.resume(record_path, queue_id)
+        handoff = self._resume(record_path, queue_id)
         if handoff.page is None:
             return handoff
         return VisualHandoff("observation" if evidence else "unconfirmed", handoff.page, evidence)
 
     def resume(self, record_path, queue_id):
         """Reconnect only after idle, to the recorded CDP target and URL."""
+        from verification_queue import device_visual_slot
+
+        with device_visual_slot() as acquired:
+            if not acquired:
+                return VisualHandoff("device_visual_busy")
+            return self._resume(record_path, queue_id)
+
+    def _resume(self, record_path, queue_id):
         _, site = find_site(Path(record_path), queue_id)
         fields = site["fields"]
         if fields.get("Skydive pending") != "yes":
