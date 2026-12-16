@@ -6,7 +6,7 @@ from pathlib import Path
 import re
 from uuid import uuid4
 
-from audit_submission_record import is_public_http_url, SENSITIVE_QUERY_KEYS
+from audit_submission_record import is_public_http_url, SENSITIVE_QUERY_KEYS, parse_record
 from batch_record import find_site, record_lock, save_site
 from check_final_action import require_allowed
 from urllib.parse import parse_qsl, urlsplit
@@ -27,7 +27,7 @@ def _timestamp() -> str:
 
 def submit_with_evidence(record_path: Path, queue_id: str, page, button, *,
                          matches_request, observe=None,
-                         click_timeout_ms: int = 3000) -> dict:
+                         click_timeout_ms: int = 3000, task_tabs=None) -> dict:
     """Pass a site-specific request matcher and optional bounded evidence reader.
 
     Evidence kinds: client validation blocked, rejected without effect,
@@ -36,6 +36,14 @@ def submit_with_evidence(record_path: Path, queue_id: str, page, button, *,
     """
     if not callable(matches_request) or (observe is not None and not callable(observe)):
         raise ValueError("提交前须提供业务请求匹配函数和可调用的取证步骤")
+    controls, _ = parse_record(Path(record_path).read_text(encoding="utf-8"))
+    tab_limit = controls.get("Maximum active tabs")
+    if tab_limit is not None:
+        if not tab_limit.isdecimal() or not 1 <= int(tab_limit) <= 10 or task_tabs is None:
+            raise ValueError("带标签页上限的批次须接入任务标签页检查")
+        task_tabs.require_managed(page, queue_id, int(tab_limit))
+    if task_tabs is not None:
+        task_tabs.save_peak(record_path)
     run_id = uuid4().hex
     active = False
     matched = 0
@@ -162,3 +170,5 @@ def submit_with_evidence(record_path: Path, queue_id: str, page, button, *,
                 page.remove_listener(event, handler)
             except Exception:
                 pass
+        if task_tabs is not None:
+            task_tabs.save_peak(record_path)

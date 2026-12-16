@@ -43,6 +43,8 @@
 
 已完成邮箱发送前去重时，`Mailbox pre-send check` 填 `cleared`，查过什么写在证据中。未能确认则按邮件去重规则处理，不把说明段落当枚举值。
 
+`Maximum active tabs` 记录本批上限，默认 10。任务标签页检查记录 `Peak active task tabs`，弹窗短暂超限也如实记录，审计会标出超限。
+
 ## 去重与动作次数
 
 `Duplicate check` 可用 `not checked`、`cleared`、`duplicate confirmed`、`user-confirmed duplicate`、`inconclusive`、`not available`。沿用旧的 `— user-authorized direct attempt` 值也可。
@@ -61,7 +63,7 @@
 
 已获本批去重不确定后直接尝试许可时，`Direct-attempt authorization` 引用现有批次授权，不为补字段再问一遍；真实许可缺失时不补造。
 
-人工验证附 `Handover page`（原页及待操作项）、`Fields entered`（验证墙挡住时用 `Prefill limitation`）和 `Follow-up`。表单或邮件结果不明附 `Handover page` 和 `Outcome checks`；无页面可保留时写明原因和恢复入口，按用户要求未查则据实注明，无需凑轮数。
+人工验证附 `Handover page`（恢复入口）、`Fields entered`（验证墙挡住时用 `Prefill limitation`）和 `Follow-up`。表单或邮件结果不明附 `Handover page` 和 `Outcome checks`。保存后按任务标签页检查处理待办页。按用户要求未查时据实注明。
 
 验证码由模型完成时，在 `Exact result` 和 `Evidence reference` 简记验证类型、结果和必要重试，不新增成功状态。解题、登录、最终提交分开判断；验证通过不等于收件或收录，验证交互不计入 `Form submit attempts`。已点最终提交且结果未知时，仍保留 `submission outcome unknown`，验证待办写入交接信息，不覆盖未知提交结果。
 

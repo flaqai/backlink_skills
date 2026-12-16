@@ -246,6 +246,23 @@ def parse_record(text: str) -> tuple[dict[str, str], list[dict[str, object]]]:
     return controls, sites
 
 
+def missing_handover_fields(fields: dict[str, str]) -> list[str]:
+    """Return gaps in the record needed to resume a handover."""
+    empty = {"", "none", "not applicable", "not checked", "n/a"}
+
+    def missing(field: str) -> bool:
+        return fields.get(field, "").strip().lower() in empty
+
+    if fields.get("Status") in {"submission outcome unknown", EMAIL_UNKNOWN_STATUS}:
+        required = ("Handover page", "Outcome checks")
+        return [field for field in required if missing(field)]
+
+    gaps = [field for field in ("Handover page", "Follow-up") if missing(field)]
+    if missing("Fields entered") and missing("Prefill limitation"):
+        gaps.append("Fields entered or Prefill limitation")
+    return gaps
+
+
 def audit_lean(text: str, controls: dict, sites: list,
                record_scope: str = "shareable") -> dict[str, object]:
     """Validate lean facts and action limits, not a prescribed browser procedure."""
@@ -265,6 +282,15 @@ def audit_lean(text: str, controls: dict, sites: list,
         errors.append("invalid record scope")
     if controls.get("Record scope", "shareable") != record_scope:
         errors.append("Record scope mismatch")
+    tab_limit = controls.get("Maximum active tabs", "")
+    tab_peak = controls.get("Peak active task tabs", "")
+    if tab_limit and (not tab_limit.isdecimal() or not 1 <= int(tab_limit) <= 10):
+        errors.append("Maximum active tabs must be between 1 and 10")
+    if tab_peak:
+        if not tab_peak.isdecimal():
+            errors.append("Peak active task tabs must be a nonnegative integer")
+        elif tab_limit.isdecimal() and int(tab_peak) > int(tab_limit):
+            errors.append(f"Peak active task tabs {tab_peak} exceeds limit {tab_limit}")
     authorization = controls.get("Automation authorization", "").lower()
     if authorization not in {"authorized", "not authorized"}:
         errors.append("Automation authorization must be authorized or not authorized")

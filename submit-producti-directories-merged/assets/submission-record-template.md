@@ -8,6 +8,8 @@
 - Batch authorization reference: [本批授权引用]
 - Automation authorization: [authorized / not authorized]
 - Form authorization: [submit allowed / prefill only]
+- Maximum active tabs: 10
+- Peak active task tabs: 0
 - Record scope: shareable
 
 ## [站点编号] — [站点名称]
