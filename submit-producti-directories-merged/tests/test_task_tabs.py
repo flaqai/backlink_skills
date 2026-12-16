@@ -94,3 +94,23 @@ class TaskTabTests(unittest.TestCase):
                 path, current_site="Q1", finished_helpers=(helper, takeover, unrelated)), 3)
             self.assertTrue(all(page.closed for page in (helper, done, handover)))
             self.assertTrue(all(not page.closed for page in (ongoing, incomplete, takeover, waiting, unrelated)))
+
+    def test_skydive_pending_keeps_page_even_when_listed_as_used_helper(self):
+        with TemporaryDirectory() as directory:
+            path = Path(directory) / "batch.md"
+            path.write_text(record(site("awaiting approval", extra="- Skydive pending: yes")))
+            tabs = TaskTabs()
+            page = tabs.adopt(Page(), "Q1")
+            self.assertEqual(tabs.close_unneeded(path, finished_helpers=(page,)), 0)
+            self.assertFalse(page.closed)
+
+    def test_verified_cdp_target_can_rebind_without_using_an_extra_slot(self):
+        tabs = TaskTabs(limit=1)
+        old = tabs.adopt(Page(), "Q1")
+        new = Page()
+        tabs.rebind_page(old, new, "Q1")
+        tabs.require_managed(new, "Q1", 1)
+        self.assertFalse(old.closed)
+        self.assertEqual(tabs.peak, 1)
+        with self.assertRaises(ValueError):
+            tabs.require_managed(old, "Q1", 1)

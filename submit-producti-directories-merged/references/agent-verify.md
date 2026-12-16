@@ -17,3 +17,5 @@
 需要人工时保留进度与原页，未投稿记 `blocked — manual verification`，已投稿未知则保持未知并附验证待办。截图、识别或勾选本身不算目录提交，也不证明收件。只简记有用的结果与修正，不逐格写日志，不导出 Cookie 或会话令牌。
 
 改编自 [Agent Verify v0.2.0](https://github.com/anotb/agent-verify/tree/v0.2.0)；版权见[许可证](../AGENT-VERIFY-LICENSE.txt)。已内置所需指引，无需另行加载整个插件。
+
+通过 Skydive 定位验证提示后，现场接管及返回核验使用[用户验证交接](workflow.md#用户验证交接)。

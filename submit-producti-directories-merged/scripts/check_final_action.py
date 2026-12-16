@@ -7,7 +7,7 @@ import re
 
 from audit_submission_record import (
     NO_ACTION_CONTENT_SURFACES, OFFICIAL_CONTACT_EMAIL_CHANNEL, WEB_FORM_CHANNEL,
-    UNCONFIRMED_SUBMIT_OBSERVATIONS, parse_record,
+    UNCONFIRMED_SUBMIT_OBSERVATIONS, missing_handover_fields, parse_record,
 )
 
 
@@ -18,7 +18,7 @@ ACTION_FIELDS = {
     "register": ("Registration attempts", "Registration retry evidence"),
 }
 OPEN_STATUSES = {"not attempted", "form in progress", "draft saved"}
-ACTIONS = (*ACTION_FIELDS, "verify")
+ACTIONS = (*ACTION_FIELDS, "verify", "close-handover")
 
 
 def require_allowed(record_path: Path, queue_id: str, action: str) -> None:
@@ -35,8 +35,19 @@ def require_allowed(record_path: Path, queue_id: str, action: str) -> None:
         raise ValueError("站点状态字段缺失或重复")
     if fields.get("Handover mode") == "live takeover":
         raise ValueError("用户正在接管，等待归还控制")
+    if fields.get("Skydive pending") == "yes":
+        raise ValueError("Skydive 尚未交还原页面，待确认空闲并切回 CDP")
     if action == "verify":
         return
+    if action == "close-handover":
+        if fields.get("Content surface") in NO_ACTION_CONTENT_SURFACES:
+            raise ValueError("跳过的内容编辑器无需人工发布交接")
+        gaps = missing_handover_fields(fields)
+        if gaps:
+            raise ValueError("交接记录缺少：" + "、".join(gaps))
+        return
+    if fields.get("Verification handoff") in {"awaiting user", "awaiting site proof"}:
+        raise ValueError("验证交接尚未取得站方通过证据")
     if (fields.get("Action pending") or fields.get("Status") not in OPEN_STATUSES
             or fields.get("Submit observation") in UNCONFIRMED_SUBMIT_OBSERVATIONS
             or fields.get("Submit observation") == "receipt matched"):

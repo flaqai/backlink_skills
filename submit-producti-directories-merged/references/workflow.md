@@ -20,6 +20,29 @@ Google OAuth（谷歌账号直接登录）临时白屏或超时，在原浏览�
 
 切站前调用 `close_unneeded(record_path, current_site=仍在处理的站点编号, finished_helpers=已用完的辅助页)`。本批唯一正在处理的站已经收尾时，省略 `current_site`。脚本关闭已记清结果的其它站页面，以及恢复信息已齐的待办页。等待动作结果、交接资料不足、用户正在接管或归属不明的页面保留。仅将已完成用途的辅助页传入 `finished_helpers`。需要复用时用 `reuse_page(page, next_queue_id)` 重新分配已处理完的页面。需人工时先按交接流程保存恢复入口和已填进度，用户正在接管时保留原页。切换浏览器工具或重连后，重新核对本批页面并登记。关闭、切站和收尾时用 `save_peak(record_path)` 将实测峰值写入批次记录。最终提交将同一个实例作为 `task_tabs` 传给带取证的提交入口。使用旧记录而未写明上限时，运行脚本仍按本技能默认上限管理页面。
 
+## Skydive 视觉辅助与自动切回
+
+表单填写仍走 Playwright。需要判断验证提示的位置、禁用控件、免费档、字段报错或短暂回执时，可在获准查看桌面的场景下调用 `scripts/skydive_visual.py`。Skydive 只读画面。人工验证留给用户。执行前确认桌面显示本批目标页，界面中无应隔离的凭据或资料。
+
+```python
+from skydive_visual import SkydiveVisual
+
+visual = SkydiveVisual(playwright, brand_cdp_endpoint, task_tabs=task_tabs)
+result = visual.inspect(record_path, queue_id, page, "interaction")
+if result.page is not None:
+    page = result.page
+```
+
+使用 `validation` 核对提示，`interaction` 排查互动异常，`receipt` 核对可见回执。已安装的 Skydive CLI 可由环境变量 `SPD_SKYDIVE_CLI` 或命令搜索路径提供。脚本先登记当前站待交还状态。只接受确认了当前站点域名的视觉结果，切回时还核对原 CDP 标签页编号和网址。回到原页后仍需回读最新状态，按现有提交和留证规则继续。
+
+超时仍在工作就保留本地待办和原页。其它站通过 CDP 继续能做的后台步骤，保持原页和桌面控制不变。每站收尾时回查本批 `Skydive pending: yes` 的记录，调用 `visual.resume(record_path, queue_id)`。脚本确认空闲后自动接回原页。切回失败时保留待办，批末汇报使用 `Skydive next step` 说明如何恢复。
+
+### 用户验证交接
+
+Skydive 定位完验证提示后，等它空闲并切回原 CDP 页。先填好可填的字段。即将现场接管时，在 CDP 中调用 `scripts/verification_handoff.py` 的 `begin_verification(record_path, queue_id, page)`，再按工具流程把原页交给用户。已填进度或验证墙挡住的字段可随调用记录。用户稍后处理时沿用人工交接规则，先保存恢复入口。
+
+用户归还控制后，在同一 CDP 标签页调用 `resume_verification(..., read_pass_evidence=站点核验函数)`。核验函数只在看到与本次验证匹配的明确站方证据时返回本地证据引用。画面描述、用户口头说已完成、验证码消失或页面自动跳转可用作线索。仍需站方状态确认。暂未确认时保留原页及待核记录，继续其它站。验证通过后从当前表单继续。如果先前可能已点提交，保留结果不明，只核验那一次提交。
+
 ## 登录与邮箱续跑
 
 用原品牌会话或已匹配的品牌账号推进站点要求的登录。当前方式不可用时，尝试同品牌其它可用路径。登录成功后回到原投稿入口继续。站方接受验证邮件请求后查匹配的品牌邮箱，等待窗口内先记待收件并推进其它站。遇到新增权限、账号不匹配或工具要求人工时，只交接卡住的动作。明确拒绝、限流或强制人工验证按主技能处理。

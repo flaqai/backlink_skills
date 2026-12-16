@@ -72,6 +72,20 @@ class TaskTabs:
             return
         self.adopt(popup, active[parent])
 
+    def rebind_page(self, previous, page, site: str):
+        """Rebind the same CDP target after the caller has verified its identity."""
+        active = self._active()
+        if page is previous or previous not in active:
+            return self.adopt(page, site)
+        if active[previous] != site:
+            raise ValueError("原 CDP 页面归属已变化")
+        del active[previous]
+        try:
+            return self.adopt(page, site)
+        except Exception:
+            self._owners[previous] = site
+            raise
+
     def reuse_page(self, page, site: str):
         active = self._active()
         if page not in active:
@@ -98,7 +112,9 @@ class TaskTabs:
                 continue
             fields = row["fields"]
             if (len(re.findall(r"(?m)^- Status:", row["body"])) != 1
-                    or fields.get("Handover mode") == "live takeover"):
+                    or fields.get("Handover mode") == "live takeover"
+                    or fields.get("Skydive pending") == "yes"
+                    or fields.get("Verification handoff") in {"awaiting user", "awaiting site proof"}):
                 continue
             status = fields.get("Status")
             can_close = page in finished_helpers
