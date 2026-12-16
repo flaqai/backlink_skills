@@ -79,7 +79,7 @@ function removeFencedCode(markdown) {
 
 function splitPublishingPack(markdown) {
   const match = markdown.match(
-    /(?:^|\n)##\s+(?:LinkedIn\s+)?Publishing Pack\s*$/im
+    /(?:^|\n)##\s+(?:(?:LinkedIn|Medium)\s+)?(?:Publishing Pack|حزمة النشر(?:\s+على\s+(?:لينكدإن|ميديوم))?|发布包)\s*$/im
   );
   if (!match || match.index === undefined) {
     return { body: markdown, pack: "", found: false };
@@ -405,27 +405,27 @@ if (mechanicalStyleSignals.length >= 3 || mechanicalStyleTotal >= 6) {
 const businessDepthPatterns = [
   {
     name: "economics",
-    pattern: /\b(?:ROI|return on investment|cost|budget|margin|revenue|payback|total cost of ownership)\b|成本|预算|回报|利润|收入/iu,
+    pattern: /\b(?:ROI|return on investment|cost|budget|margin|revenue|payback|total cost of ownership)\b|成本|预算|回报|利润|收入|العائد|التكلفة|الميزانية|الإيرادات|الهامش|الربح/iu,
   },
   {
     name: "ownership and stakeholders",
-    pattern: /\b(?:owner|stakeholder|decision[- ]maker|buyer|procurement|legal|finance|sponsor|approver)\b|负责人|利益相关者|决策者|采购|法务|财务|审批/iu,
+    pattern: /\b(?:owner|stakeholder|decision[- ]maker|buyer|procurement|legal|finance|sponsor|approver)\b|负责人|利益相关者|决策者|采购|法务|财务|审批|أصحاب المصلحة|صناع القرار|المشتري|الإدارة|المؤسس|العميل/iu,
   },
   {
     name: "implementation",
-    pattern: /\b(?:workflow|integration|rollout|adoption|change management|operating model|deployment)\b|流程|集成|上线|采用|变革管理|运营模式|部署/iu,
+    pattern: /\b(?:workflow|integration|rollout|adoption|change management|operating model|deployment)\b|流程|集成|上线|采用|变革管理|运营模式|部署|سير العمل|التكامل|النشر|التشغيل|التنفيذ|الإطلاق/iu,
   },
   {
     name: "risk and trade-offs",
-    pattern: /\b(?:risk|compliance|security|failure|trade[- ]off|downside|guardrail)\b|风险|合规|安全|失败|权衡|护栏/iu,
+    pattern: /\b(?:risk|compliance|security|failure|trade[- ]off|downside|guardrail)\b|风险|合规|安全|失败|权衡|护栏|المخاطر|الامتثال|الأمان|المفاضلة|القيود|الحوكمة/iu,
   },
   {
     name: "measurement",
-    pattern: /\b(?:metric|KPI|baseline|measure|success criteria|leading indicator|outcome)\b|指标|基线|衡量|成功标准|领先指标|结果/iu,
+    pattern: /\b(?:metric|KPI|baseline|measure|success criteria|leading indicator|outcome)\b|指标|基线|衡量|成功标准|领先指标|结果|مؤشرات الأداء|القياس|النتائج|معايير النجاح|خط الأساس|معدل التحويل/iu,
   },
   {
     name: "scenario or proof",
-    pattern: /\b(?:case study|example|scenario|pilot|experiment|before and after)\b|案例|例子|场景|试点|实验|前后对比/iu,
+    pattern: /\b(?:case study|example|scenario|pilot|experiment|before and after)\b|案例|例子|场景|试点|实验|前后对比|دراسة حالة|سيناريو|تجربة|مثال عملي|قبل وبعد/iu,
   },
 ];
 
@@ -466,7 +466,7 @@ if (experienceMatches.length > 0) {
 const timeSensitive = /\b20\d{2}\b|\bcurrently\b|\btoday\b|\bthis (?:week|month|year)\b|[$€£]\s?\d|\b\d+(?:\.\d+)?%/i.test(
   bodyText
 );
-const sourceSection = /^##\s+(?:Sources|References|Sources and Disclosure|参考资料)/im.test(
+const sourceSection = /^##\s+(?:Sources|References|Sources and Disclosure|参考资料|المصادر|المراجع|المصادر والمراجع|المصادر والإفصاح)/im.test(
   body
 );
 if (timeSensitive && !sourceSection) {
@@ -479,12 +479,23 @@ if (timeSensitive && !sourceSection) {
 }
 
 const closingWords = bodyText.split(/\s+/).slice(-180).join(" ");
-if (!/[?？]/.test(closingWords)) {
+if (!/[?？؟]/.test(closingWords)) {
   addFinding(
     findings,
     "warning",
     "DISCUSSION_QUESTION",
     "No question mark was found near the end of the public article; confirm that the close includes one specific professional discussion question."
+  );
+}
+
+
+const arabicCalquePattern = /(?:يكسر|تكسر|ينكسر|كسر)\s+(?:عمل|الوكيل|النظام|الأداء|الدقة|التكامل|التوافقية|الكود|الخادم|المنصة)/u;
+if (arabicCalquePattern.test(bodyText)) {
+  addFinding(
+    findings,
+    "error",
+    "ARABIC_CALQUE_SLOP",
+    "Detected literal English calque (كسر/يكسر عمل النظام/الوكيل); use fluent Arabic technical phrasing (يُعطّل / يُخلّ بعمل)."
   );
 }
 
@@ -508,17 +519,10 @@ if (!packFound) {
     "No LinkedIn Publishing Pack section was found. Keep operational settings separate from the public body."
   );
 } else {
-  const seoTitle = extractLabeledValue(pack, ["SEO title", "SEO Title"]);
-  const seoDescription = extractLabeledValue(pack, [
-    "SEO description",
-    "SEO Description",
-  ]);
-  const urlSlug = extractLabeledValue(pack, [
-    "Article URL slug",
-    "URL slug",
-    "Article URL",
-  ]);
-  const cover = extractLabeledValue(pack, ["Cover image", "Cover file"]);
+  const seoTitle = extractLabeledValue(pack, ["SEO title", "SEO Title", "عنوان SEO", "عنوان البحث"]);
+  const seoDescription = extractLabeledValue(pack, ["SEO description", "SEO Description", "وصف SEO", "وصف البحث"]);
+  const urlSlug = extractLabeledValue(pack, ["Article URL slug", "URL slug", "Article URL", "معرّف الرابط", "رابط المقال"]);
+  const cover = extractLabeledValue(pack, ["Cover image", "Cover file", "صورة الغلاف", "ملف الغلاف"]);
 
   metrics.seoTitleLength = unicodeLength(seoTitle);
   metrics.seoDescriptionLength = unicodeLength(seoDescription);
