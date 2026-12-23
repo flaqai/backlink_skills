@@ -1,0 +1,4 @@
+interface:
+  display_name: "SPD IDP"
+  short_description: "批量完成免费目录投递与联络申请，记录证据与恢复入口"
+  default_prompt: "使用 $spd-idp 在本机按清单顺序完成投递。默认用 Playwright/CDP，页面出现验证时再用 Agent Verify。填表、提交、读取回执并记录证据，单站受阻继续其它站，结果不明只做只读核验。"

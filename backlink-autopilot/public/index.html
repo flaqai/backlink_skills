@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>外链工作台 · 运行总览</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <svg xmlns="http://www.w3.org/2000/svg" class="svg-library" aria-hidden="true">
+    <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 13.8a4.5 4.5 0 0 0 6.4 0l2.6-2.6a4.5 4.5 0 0 0-6.4-6.4l-1.5 1.5"/><path d="M14 10.2a4.5 4.5 0 0 0-6.4 0L5 12.8a4.5 4.5 0 0 0 6.4 6.4l1.5-1.5"/></symbol>
+    <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></symbol>
+    <symbol id="i-filter" viewBox="0 0 24 24"><path d="M3 5h18l-7 8v5l-4 2v-7z"/></symbol>
+    <symbol id="i-list" viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h1M3 12h1M3 18h1"/></symbol>
+    <symbol id="i-receipt" viewBox="0 0 24 24"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3 20 6v6c0 5-4 8-8 10-4-2-8-5-8-10V6z"/><path d="m8 12 3 3 5-6"/></symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="m8 5 11 7-11 7z"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"/></symbol>
+    <symbol id="i-external" viewBox="0 0 24 24"><path d="M13 5h6v6m0-6L9 15M9 5H5v14h14v-4"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 3 2 20h20zM12 9v5m0 3h.01"/></symbol>
+    <symbol id="i-wallet" viewBox="0 0 24 24"><path d="M20 8V5H5a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h15v-4M3 8h17v4h-5v4h5v2"/><path d="M17 14h.01"/></symbol>
+    <symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 20h16M7 16v-5m5 5V5m5 11V8"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+    <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+  </svg>
+  <a class="skip-link" href="#overview">跳到主要内容</a>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a href="#overview" class="identity" aria-label="外链工作台，返回运行总览">
+        <span class="identity-mark"><svg class="icon"><use href="#i-link"/></svg></span>
+        <span class="identity-name">外链工作台<small>本机自动化</small></span>
+      </a>
+      <nav class="topnav" aria-label="页面导航">
+        <a class="nav-link current" href="#overview">运行总览</a>
+        <a class="nav-link" href="#matrix">平台矩阵</a>
+        <a class="nav-link" href="#jobs">任务明细</a>
+        <a class="nav-link" href="#review">复盘与费用</a>
+      </nav>
+      <div class="top-actions">
+        <span class="connection" id="connection"><i></i><span>连接中</span></span>
+        <button type="button" class="action-button" id="snapshot-button" disabled><svg class="icon"><use href="#i-download"/></svg><span>保存快照</span></button>
+        <button type="button" class="action-button" id="pause-button" disabled><svg class="icon"><use href="#i-pause"/></svg><span>暂停运行</span></button>
+      </div>
+    </div>
+  </header>
+  <main class="page">
+    <section id="overview" class="overview anchor">
+      <div class="page-heading">
+        <div>
+          <div class="eyebrow"><span class="eyebrow-line"></span>运行看板 <span class="eyebrow-divider">/</span> <span id="batch-id">读取批次</span></div>
+          <h1>批次运行总览</h1>
+          <p class="lead" id="batch-description">查看处理进度、平台回执和公开链接核验。</p>
+        </div>
+        <div class="batch-state" id="batch-state"><span class="state-dot"></span>读取状态</div>
+      </div>
+      <div id="runtime-notice" class="runtime-notice" role="status" hidden></div>
+      <div id="error-banner" class="error-banner" role="alert" hidden></div>
+      <div class="flow-panel">
+        <div class="panel-heading">
+          <div class="heading-title"><span class="heading-icon"><svg class="icon"><use href="#i-chart"/></svg></span><h2>处理流程</h2></div>
+          <span class="flow-total" id="flow-total">等待数据</span>
+        </div>
+        <div class="flow-track" id="flow-track"></div>
+        <div id="round-progress" class="round-progress" aria-label="逐轮投递与验收" hidden></div>
+        <div class="progress-block">
+          <div class="progress-bar" id="progress-bar" role="img" aria-label="任务处理进度"></div>
+          <div class="progress-legend" id="progress-legend"></div>
+        </div>
+        <div class="brand-progress" id="brand-progress" aria-label="各品牌各轮进度"></div>
+        <p class="source-note" id="source-note"></p>
+      </div>
+      <div class="metric-strip" id="metric-strip" aria-label="关键统计"></div>
+    </section>
+    <section id="verification-handoff" class="panel verification-panel" aria-labelledby="verification-title" hidden>
+      <div class="section-heading">
+        <div><div class="section-kicker">验证记录</div><h2 id="verification-title">验证交接与全屏收尾</h2></div>
+        <span id="verification-count" class="count-pill"></span>
+      </div>
+      <p id="verification-stats" class="verification-stats" aria-label="验证收尾统计" hidden></p>
+      <p id="verification-note" class="verification-note">按品牌和平台逐项计数。收尾也包括普通控件。接单只说明工具已接手，分类选择不算验证操作。站方验证通过和投稿收件分别统计。</p>
+      <div id="verification-table-wrap" class="table-scroll">
+        <table class="verification-table">
+          <thead><tr><th scope="col">站点</th><th scope="col">品牌与入口</th><th scope="col">当前状态</th><th scope="col">提交情况</th><th scope="col">工具操作与回报</th><th scope="col">下一步</th></tr></thead>
+          <tbody id="verification-body"></tbody>
+        </table>
+      </div>
+      <div class="pager" id="verification-pager"><span id="verification-page"></span><div><button id="verification-prev" type="button" aria-label="验证交接上一页">‹</button><button id="verification-next" type="button" aria-label="验证交接下一页">›</button></div></div>
+    </section>
+    <section id="control-assist" class="panel control-assist-panel" aria-labelledby="control-assist-title" hidden>
+      <div class="section-heading">
+        <div><div class="section-kicker">控件处理</div><h2 id="control-assist-title">Skydive 辅助统计</h2></div>
+        <span class="heading-icon"><svg class="icon"><use href="#i-chart"/></svg></span>
+      </div>
+      <p class="control-assist-note">仅在 Playwright 确实无法操作控件时使用。解决率按实际调用的控件数计算，须经原页复核才算解决。验证码单独交接，投递结果另计。</p>
+      <div id="control-assist-metrics" class="control-assist-metrics"></div>
+      <div id="control-assist-stages" class="control-assist-stages"></div>
+      <details id="control-assist-details" class="control-assist-details" hidden>
+        <summary>查看控件记录</summary>
+        <div id="control-assist-rows" class="control-assist-rows"></div>
+        <div class="pager" id="control-assist-pager" hidden>
+          <span id="control-assist-page"></span>
+          <div><button id="control-assist-prev" type="button" aria-label="控件记录上一页">‹</button><button id="control-assist-next" type="button" aria-label="控件记录下一页">›</button></div>
+        </div>
+      </details>
+    </section>
+    <div class="middle-grid">
+      <section id="matrix" class="panel matrix-panel anchor">
+        <div class="section-heading">
+          <div><div class="section-kicker">分布</div><h2>平台与品牌矩阵</h2></div>
+          <div class="segmented" id="matrix-mode" aria-label="矩阵统计方式">
+            <button type="button" data-mode="status" class="selected" aria-pressed="true">当前状态</button>
+            <button type="button" data-mode="verified" aria-pressed="false">已核验</button>
+          </div>
+        </div>
+        <label class="search-box matrix-search"><svg class="icon"><use href="#i-search"/></svg><input id="matrix-search" type="search" placeholder="搜索平台" aria-label="搜索矩阵平台"></label>
+        <div class="table-scroll"><table class="matrix-table"><thead id="matrix-head"></thead><tbody id="matrix-body"></tbody></table></div>
+        <div class="pager"><span id="matrix-page"></span><div><button id="matrix-prev" type="button" aria-label="上一页">‹</button><button id="matrix-next" type="button" aria-label="下一页">›</button></div></div>
+        <p class="panel-note">点击单格查看该平台与品牌的最新一轮详情。— 表示尚未分配。</p>
+      </section>
+      <section class="panel attention-panel">
+        <div class="section-heading"><div><div class="section-kicker">跟进</div><h2>待关注</h2></div><span class="attention-icon"><svg class="icon"><use href="#i-alert"/></svg></span></div>
+        <div id="attention-list" class="attention-list"></div>
+        <div class="next-check"><span class="next-check-icon"><svg class="icon"><use href="#i-clock"/></svg></span><div><small>下次检查</small><strong id="next-check">—</strong></div></div>
+        <div class="schedule-summary"><small>批次最晚预计公开日</small><strong id="latest-date">尚未排期</strong><span id="estimate-note"></span></div>
+      </section>
+    </div>
+    <section id="jobs" class="panel jobs-panel anchor">
+      <div class="section-heading">
+        <div><div class="section-kicker">逐项记录</div><h2>任务明细</h2></div>
+        <span id="job-count" class="count-pill">—</span>
+      </div>
+      <div class="job-filters">
+        <label class="search-box"><svg class="icon"><use href="#i-search"/></svg><input id="job-search" type="search" placeholder="搜索平台、品牌或原因" aria-label="搜索任务"></label>
+        <label class="filter-select"><span>平台</span><select id="domain-filter" aria-label="筛选平台"><option value="">全部平台</option></select></label>
+        <label class="filter-select"><span>品牌</span><select id="brand-filter" aria-label="筛选品牌"><option value="">全部品牌</option></select></label>
+        <label class="filter-select"><span>状态</span><select id="status-filter" aria-label="筛选状态"><option value="">全部状态</option></select></label>
+        <button type="button" id="clear-filters" class="text-button">清除筛选</button>
+      </div>
+      <div class="quick-filters" id="quick-filters" aria-label="快捷筛选">
+        <button type="button" data-quick="all" class="selected" aria-pressed="true">全部</button>
+        <button type="button" data-quick="attention" aria-pressed="false">需处理</button>
+        <button type="button" data-quick="pending" aria-pressed="false">待审核</button>
+        <button type="button" data-quick="published" aria-pressed="false">已发布</button>
+        <button type="button" data-quick="verified" aria-pressed="false">已核验</button>
+      </div>
+      <div class="table-scroll">
+        <table class="jobs-table">
+          <thead><tr><th>平台</th><th>品牌</th><th>当前状态</th><th>回执记录</th><th>公开链接</th><th>下一步</th><th><span class="sr-only">详情</span></th></tr></thead>
+          <tbody id="jobs-body"></tbody>
+        </table>
+      </div>
+      <div class="pager"><span id="jobs-page"></span><div><button id="jobs-prev" type="button" aria-label="任务上一页">‹</button><button id="jobs-next" type="button" aria-label="任务下一页">›</button></div></div>
+    </section>
+    <section class="panel timing-panel" aria-labelledby="timing-title">
+      <div class="section-heading"><div><div class="section-kicker">任务过程</div><h2 id="timing-title">处理时间与轮次</h2></div><span class="heading-icon"><svg class="icon"><use href="#i-clock"/></svg></span></div>
+      <div id="timing-content" class="timing-grid"></div>
+      <p class="panel-note">各项为单个任务的中位时间。整体跨度含未记录的间隔，不能当作实际工作时间。</p>
+      <div id="stage-accounting" class="stage-accounting" hidden>
+        <h3>各轮处理效果</h3>
+        <div class="table-scroll"><table aria-label="阶段结果与样本量">
+          <thead><tr><th>轮次</th><th>常规自主完成率</th><th>AV 尝试后通过率</th><th>收尾新增收件率</th><th>SC 独立收尾收件率</th></tr></thead>
+          <tbody id="effect-rows"></tbody></table></div>
+        <p class="panel-note">百分比旁标明达成数和样本数。常规自主完成包括收件、确认重复和官方邮件已发。AV 通过需站方确认。收尾按已结束的任务统计，SC 只选分类不计独立收尾。</p>
+        <h3>分阶段用时与用量</h3>
+        <div class="table-scroll"><table aria-label="轮次和阶段用量">
+          <thead><tr><th>轮次</th><th>阶段</th><th>任务</th><th>计时覆盖</th><th>任务累计</th><th>补查等待</th><th>阶段跨度</th><th>收件</th><th>Token</th><th>Credits</th><th>每次收件 Credits</th></tr></thead>
+          <tbody id="stage-rows"></tbody></table></div>
+        <p class="panel-note">任务累计可包含并行工作。常规阶段累加首次处理与补查，等待单列。收尾包括准备、前台操作和恢复。阶段跨度按轮次记录计算，收尾跨度含验收。只有整组任务均提供可归属的用量时才显示合计。未知显示为“—”，不分摊账户余额。</p>
+      </div>
+      <div id="round-review" class="round-review"></div>
+    </section>
+    <section id="review" class="review-grid anchor">
+      <div class="panel review-panel">
+        <div class="section-heading"><div><div class="section-kicker">经验记录</div><h2>复盘与建议</h2></div><span class="heading-icon"><svg class="icon"><use href="#i-list"/></svg></span></div>
+        <div id="review-list"></div>
+      </div>
+      <div class="panel cost-panel">
+        <div class="section-heading"><div><div class="section-kicker">余额记录</div><h2>费用与余额</h2></div><span class="heading-icon"><svg class="icon"><use href="#i-wallet"/></svg></span></div>
+        <div id="cost-content"></div>
+      </div>
+    </section>
+    <div class="review-grid lower-grid">
+      <section class="panel">
+        <div class="section-heading"><div><div class="section-kicker">日期</div><h2>检查与验收安排</h2></div><span class="heading-icon"><svg class="icon"><use href="#i-clock"/></svg></span></div>
+        <div id="checks-list"></div>
+      </section>
+      <section class="panel">
+        <div class="section-heading"><div><div class="section-kicker">时间线</div><h2>最近动态</h2></div><span class="heading-icon"><svg class="icon"><use href="#i-list"/></svg></span></div>
+        <div id="events-list"></div>
+      </section>
+    </div>
+    <footer class="footer"><span>外链工作台 · 本机数据</span><span id="last-updated">每 10 秒刷新</span></footer>
+  </main>
+  <dialog id="detail-dialog" class="detail-dialog" aria-labelledby="detail-title">
+    <div class="dialog-top"><div><div class="section-kicker">任务详情</div><h2 id="detail-title">任务记录</h2></div><button type="button" id="close-detail" class="icon-button" aria-label="关闭详情"><svg class="icon"><use href="#i-close"/></svg></button></div>
+    <div id="detail-content" class="detail-content"></div>
+  </dialog>
+</body>
+</html>
