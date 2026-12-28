@@ -1,0 +1,11 @@
+{
+  "id": "free-directory",
+  "exclude_patterns": [
+    "^(?:all (?:free )?(?:listings|submissions) require|a (?:free )?(?:listing|submission) requires) (?:a reciprocal link|a link back to (?:our site|us)|our badge on your (?:website|site))$",
+    "^to (?:submit|list) your (?:product|tool|app) for free (?:you )?must (?:link back to us|display our badge on your (?:website|site))$",
+    "^(?:all (?:listings|submissions) require (?:payment|a paid (?:plan|subscription))|we only accept paid (?:listings|submissions)|free (?:listings|submissions) are no longer available)$",
+    "^(?:免费提交|免费收录|免费上架)(?:需|须|需要|要求)(?:在官网)?(?:添加|放置|展示)(?:本站|我们的)?(?:链接|友链|徽章|反向链接)$",
+    "^(?:本站只接受付费收录|不再接受免费提交|所有提交均需支付审核费)$",
+    "^(?:solo aceptamos envíos de pago|todos los envíos requieren un enlace recíproco|les soumissions gratuites exigent un lien retour|seules les soumissions payantes sont acceptées)$"
+  ]
+}

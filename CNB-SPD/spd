@@ -1,0 +1,7 @@
+#!/bin/bash
+set -eu
+umask 077
+cd "$(dirname "$0")"
+export PATH="$PATH:$HOME/.local/bin:/opt/homebrew/bin:/usr/local/bin"
+export UV_PROJECT="$PWD/apps/marketing/spd"
+exec uv run --locked python apps/marketing/spd "$@"

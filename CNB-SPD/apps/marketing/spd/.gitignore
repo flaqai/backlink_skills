@@ -1,0 +1,24 @@
+# Local secrets and SQLite runtime state (never commit or bundle)
+env.json
+data/local/
+*.sqlite3
+*.sqlite3-wal
+*.sqlite3-shm
+.cache/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.DS_Store
+
+# Local workspaces, reports, personal cards and uploads
+/data/
+/assets/
+/brands/*
+!/brands/README.md
+!/brands/examplebrand.md
+/.venv/
+.env
+.env.*
+*.pem
+*.key
+*.log
