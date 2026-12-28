@@ -1,0 +1,15 @@
+{
+  "id": "autopilot-platform-excludes",
+  "exclude_hosts": [
+    "airtable.com",
+    "dev.to",
+    "discord.gg",
+    "forms.gle",
+    "gstatic.com",
+    "googletagmanager.com",
+    "hubspot.com",
+    "kit.com",
+    "pinterest.com",
+    "supabase.co"
+  ]
+}
