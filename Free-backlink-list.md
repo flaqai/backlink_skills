@@ -755,7 +755,7 @@
 | 720 | [https://best-ai-tools.org/](<https://best-ai-tools.org/>) | AI Tools Directory 2026（best-ai-tools.org）：是 AI 工具发现或导航网站，面向用户收集、分类和展示不同用途的 AI 产品。当前链接指向网站首页或相关功能页，具体入口需再次确认。 | — | — |
 | 721 | [https://auraplusplus.com/](<https://auraplusplus.com/>) | Bluesky（auraplusplus.com）：是创业产品发布、公司发现或独立开发者资源平台。当前链接指向网站首页或相关功能页，具体入口需再次确认。 | — | — |
 | 722 | [https://launchitx.com/](<https://launchitx.com/>) | Startup Launch Platform for Indie Makers（launchitx.com）：是创业产品发布、公司发现或独立开发者资源平台。当前链接指向网站首页或相关功能页，具体入口需再次确认。 | — | — |
-| 723 | [https://rankinpublic.xyz/](<https://rankinpublic.xyz/>) | RankInPublic（rankinpublic.xyz）：是创业产品发布、公司发现或独立开发者资源平台。当前链接指向网站首页或相关功能页，具体入口需再次确认。 | — | — |
+| 723 | [https://rankinpublic.xyz/agents](<https://rankinpublic.xyz/agents>) | RankInPublic（rankinpublic.xyz，DR 55）：SaaS 与独立产品发布目录，提供免注册、免 API Key 的公开 Agent 提交接口（`POST https://rankinpublic.xyz/api/agent/submit`，文档见 `/llms.txt`）。支持免费即时 nofollow 收录，以及通过首页徽章或社媒提及免费升级永久 DR 55 dofollow 外链。 | 55 | Free (nofollow / badge or social dofollow) |
 | 724 | [https://openhunts.com/](<https://openhunts.com/>) | OpenHunts: Product Launch & Discovery Platform for Makers（openhunts.com）：是创业产品发布、公司发现或独立开发者资源平台。当前链接指向网站首页或相关功能页，具体入口需再次确认。 | — | — |
 | 725 | [https://saashunt.best/](<https://saashunt.best/>) | SaasHunt（saashunt.best）：是创业产品发布、公司发现或独立开发者资源平台。当前链接指向网站首页或相关功能页，具体入口需再次确认。 | — | — |
 | 726 | [https://navs.site/](<https://navs.site/>) | Navs Site（navs.site）：是 AI 工具发现或导航网站，面向用户收集、分类和展示不同用途的 AI 产品。当前链接指向网站首页或相关功能页，具体入口需再次确认。 | — | — |
