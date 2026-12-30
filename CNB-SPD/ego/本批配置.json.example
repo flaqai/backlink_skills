@@ -1,0 +1,22 @@
+{
+  "simulation": true,
+  "sites_per_brand": 2,
+  "target_confirmed_receipts_per_brand": 50,
+  "target_urls": {"ExampleA": "https://a.test/product/", "ExampleB": "https://b.test/app/"},
+  "sources": [
+    {"brief": "搜索符合产品定位的免费工具目录，提交站方免费说明"},
+    {"brief": "搜索相关行业的产品发布平台，核实免费入口"}
+  ],
+  "new_only": false,
+  "exclude_csv": [],
+  "history_csv": {},
+  "asset_files": {},
+  "ego": {
+    "ExampleA": {"profile_id": "Test A", "profile_name": "ExampleA"},
+    "ExampleB": {"profile_id": "Test B", "profile_name": "ExampleB"}
+  },
+  "cnb": {"brands": {
+    "ExampleA": {"public": {"display_name": "Example A", "home_url": "https://a.test/"}},
+    "ExampleB": {"public": {"display_name": "Example B", "home_url": "https://b.test/"}}
+  }}
+}

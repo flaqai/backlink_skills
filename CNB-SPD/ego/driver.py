@@ -10,9 +10,10 @@ import time
 
 from runtime import HERE, Stopped, owned_running, read_json, write_json
 from brand import call_brand
+from ego import DEFAULT_EGO, verify_profiles
 from modules.orchestrator import verify_public_links
 from workers import Workers
-from workflow import OPEN
+from workflow import OPEN, SetupError
 
 
 def stop_status(run):
@@ -122,6 +123,16 @@ def coordinate(campaign, *, use_orca=False, cycles=None, tick_interval=0.4):
         raise ValueError("限制轮数只用于模拟")
     if not use_orca and not campaign.config.get("simulation"):
         raise ValueError("生产运行需要可停止的 Orca 托管工作者")
+    run.active()
+    if campaign.config.get("simulation") and use_orca:
+        if any(not src.get("fixture") for src in campaign.config.get("sources", [])):
+            raise SetupError("模拟挖站需要本地 fixture 文件，示例配置仅供预检")
+    if not campaign.config.get("simulation"):
+        if not campaign.config.get("sources") and not campaign.ledger.list_sites(decision="candidate", limit=1):
+            raise SetupError("缺少挖站来源 sources，也没有已导入的候选")
+        matches = verify_profiles(campaign.bindings, ego_cli=campaign.config.get("ego_cli", DEFAULT_EGO))
+        if not all(matches.get(b) for b in campaign.brands):
+            raise SetupError("Ego 档案不符，未启动调度")
     workers = Workers(campaign) if use_orca else None
     children = {}
     command = shlex.join([sys.executable, "-B", str(HERE / "index.py"), "--run", str(run.path)])
@@ -145,7 +156,7 @@ def coordinate(campaign, *, use_orca=False, cycles=None, tick_interval=0.4):
                 if state != last:
                     write_json(run.local / "last-stage.json", state)
                     last = state
-                if state["state"] == "simulation_done":
+                if state["state"] in {"simulation_done", "goal_reached"}:
                     break
                 if state["state"] == "waiting_candidates":
                     now = time.monotonic()

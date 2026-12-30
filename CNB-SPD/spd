@@ -4,4 +4,17 @@ umask 077
 cd "$(dirname "$0")"
 export PATH="$PATH:$HOME/.local/bin:/opt/homebrew/bin:/usr/local/bin"
 export UV_PROJECT="$PWD/apps/marketing/spd"
-exec uv run --locked python apps/marketing/spd "$@"
+case "${1:-}" in
+  base) shift; exec uv run --locked python apps/marketing/spd "$@" ;;
+  harness|ext) exec uv run --locked python apps/marketing/spd "$@" ;;
+  doctor|batch|recon|session|config|closing|export)
+    echo "当前入口为 CNB＋Ego。请用 ./spd preflight --config <配置> 和 ./spd --run <新目录> init。仅明确使用基础程序时执行 ./spd base <命令>。" >&2
+    exit 2 ;;
+esac
+if [ ! -x ego/.venv/bin/python ]; then
+  echo "请先运行 sh ego/verify.sh 准备 Ego 环境。" >&2
+  exit 2
+fi
+unset PYTHONPATH
+export CNB_EGO_SPD_ROOT="$PWD/apps/marketing/spd"
+exec ego/.venv/bin/python -B ego/index.py "$@"

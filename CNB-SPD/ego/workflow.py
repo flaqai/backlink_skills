@@ -5,7 +5,9 @@ from __future__ import annotations
 import csv
 import hashlib
 import ipaddress
+import shutil
 from collections import Counter
+from contextlib import closing
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -14,11 +16,82 @@ from runtime import read_json, write_json
 from modules.config import EnvConfig, SecretRedactor
 from modules.ledger import Ledger, POSITIVE_STATUSES
 from modules.orchestrator import schedule_public_checks, score_site_for_brand
-from modules.paths import validate_safe_id
+from modules.paths import MAX_UPLOAD_BYTES, resolve_brand_assets_dir
 from modules.recon import assert_public_host, clean_url, root_domain
 
 HUMAN_CHECK = "需要人机验证，未提交"
 OPEN = {"queued", "in_progress", "retry", "verification"}
+
+
+GOAL = "target_confirmed_receipts_per_brand"
+
+
+class SetupError(ValueError):
+    """Only static operator guidance may be printed to the terminal."""
+
+
+def csv_domains(path, columns=("domain",)):
+    with Path(path).open(encoding="utf-8-sig", newline="") as stream:
+        rows = csv.DictReader(stream)
+        key = next((k for k in columns if k in (rows.fieldnames or [])), None)
+        if not key:
+            raise SetupError("CSV 需要 " + " / ".join(columns) + " 列")
+        for row in rows:
+            value = (row.get(key) or "").strip()
+            host = urlsplit(value if "://" in value else f"https://{value}").hostname
+            if not host or "." not in host or any(c.isspace() for c in host):
+                raise SetupError("CSV 含无效目录域名")
+            yield host
+
+
+def inspect_assets(config, brands, *, run=None):
+    """Only explicitly supplied files. Expose short upload names, never source paths."""
+    files = config.get("asset_files", {})
+    if not isinstance(files, dict) or not set(files) <= set(brands):
+        raise SetupError("asset_files 只能指定本批启用的品牌")
+    roles = ("logo", "screenshot")
+    report = {}
+    for name, brand in brands.items():
+        requested = files.get(name, {})
+        if not isinstance(requested, dict) or not set(requested) <= set(roles):
+            raise SetupError("素材仅支持 logo 和 screenshot")
+        report[name] = dict.fromkeys(roles, None)
+        for role, path in requested.items():
+            if not isinstance(path, str) or not Path(path).is_absolute():
+                raise SetupError("素材请填写本机绝对路径")
+            src = Path(path)
+            suffix = src.suffix.lower()
+            if suffix not in {".jpg", ".jpeg", ".png", ".webp"}:
+                raise SetupError("素材只接受 PNG、JPEG 或 WebP")
+            try:
+                if src.is_symlink() or not src.is_file() or not 0 < src.stat().st_size <= MAX_UPLOAD_BYTES:
+                    continue
+                with src.open("rb") as stream:
+                    header = stream.read(12)
+            except OSError:
+                continue
+            valid = ((suffix == ".png" and header.startswith(b"\x89PNG\r\n\x1a\n"))
+                     or (suffix == ".webp" and header[:4] == b"RIFF" and header[8:] == b"WEBP")
+                     or (suffix in {".jpg", ".jpeg"} and header.startswith(b"\xff\xd8\xff")))
+            if not valid:
+                continue
+            dest = role + suffix
+            if run:
+                folder = resolve_brand_assets_dir(name, brand.public.assets_dir or f"assets/{name.lower()}", base=run.path)
+                folder.mkdir(parents=True, exist_ok=True, mode=0o700)
+                with src.open("rb") as stream, (folder / dest).open("xb") as out:
+                    shutil.copyfileobj(stream, out)
+            report[name][role] = dest
+    return report
+
+
+def setup_summary(config, brands):
+    return {
+        "browser": "ego", "sites_per_brand": config.get("sites_per_brand", 2),
+        GOAL: config.get(GOAL), "new_only": config.get("new_only", False),
+        "scout_count": len(config.get("sources", [])),
+        "target_urls": {b: (v.public.target_pages or [v.public.home_url])[0] for b, v in brands.items()},
+    }
 
 
 def has_configured_email(*addresses):
@@ -54,62 +127,110 @@ class Campaign:
         if self.authorization["state"] == "confirmed":
             apply_cnb_policies(self.brands)
         self.bindings = self.config["ego"]
+        self.goal = self.config.get(GOAL)
         self.width = self.config.get("sites_per_brand", 2)
         self.ledger = Ledger(self.env.global_.paths.db_file, base=run.path, redactor=SecretRedactor.from_env(self.env))
 
     @classmethod
     def validate_setup(cls, config):
+        return cls._prepare(config)[0].enabled_brands()
+
+    @staticmethod
+    def _prepare(config):
         simulation = is_simulation(config)
-        env = EnvConfig.model_validate(config["cnb"])
+        # The shared schema still needs a unique integer. It never selects Ego profiles.
+        if not config.get("ego") or not config.get("cnb", {}).get("brands"):
+            raise SetupError("缺少 ego 档案或 cnb.brands 品牌信息")
+        raw = {name: dict(row) for name, row in config["cnb"]["brands"].items()}
+        serial = max([0] + [int(row.get("bitbrowser_seq") or 0) for row in raw.values()])
+        for name in sorted(raw):
+            if raw[name].get("bitbrowser_seq") is None:
+                serial += 1
+                raw[name]["bitbrowser_seq"] = serial
+        env = EnvConfig.model_validate({**config["cnb"], "brands":raw})
         bindings = config["ego"]
         brands = env.enabled_brands()
-        if not brands or set(bindings) != set(brands):
-            raise ValueError("每个启用品牌都需要独立的 Ego 档案")
+        if not brands or set(bindings) != set(brands) or len({b.lower() for b in brands}) != len(brands):
+            raise SetupError("每个启用品牌都需要独立的 Ego 档案")
+        if any(not isinstance(item, dict) or any(not isinstance(item.get(k), str) or not item[k].strip()
+               for k in ("profile_id", "profile_name")) for item in bindings.values()):
+            raise SetupError("Ego 档案编号和名称不能为空")
         if len({item["profile_id"] for item in bindings.values()}) != len(bindings):
-            raise ValueError("两个品牌不能使用同一个 Ego 档案")
+            raise SetupError("两个品牌不能使用同一个 Ego 档案")
         width = config.get("sites_per_brand", 2)
         if type(width) is not int or width <= 0:
-            raise ValueError("sites_per_brand 必须为正整数")
+            raise SetupError("sites_per_brand 必须为正整数")
+        if GOAL in config and (type(config[GOAL]) is not int or config[GOAL] <= 0):
+            raise SetupError("每品牌回执目标必须为正整数")
+        sources = config.get("sources", [])
+        if not isinstance(sources, list) or any(
+            not isinstance(src, dict) or not (simulation and src.get("fixture") or
+            isinstance(src.get("brief"), str) and src["brief"].strip()) for src in sources
+        ):
+            raise SetupError("sources 需要逐项填写挖站范围 brief")
+        if type(config.get("new_only", False)) is not bool:
+            raise SetupError("new_only 应为布尔值")
+        exclusions = config.get("exclude_csv", [])
+        if not isinstance(exclusions, list) or (config.get("new_only") and not exclusions):
+            raise SetupError("只挖新站需要提供旧候选排除清单 exclude_csv")
+        if config.get("new_only") and not sources:
+            raise SetupError("只挖新站需要填写 sources 挖站范围")
+        if "target_urls" in config:
+            if not isinstance(config["target_urls"], dict) or set(config["target_urls"]) != set(brands):
+                raise SetupError("本批目标页必须覆盖全部启用品牌")
+            for name, brand in brands.items():
+                brand.public.target_pages = [config["target_urls"][name]]
+        for brand in brands.values():
+            url = (brand.public.target_pages or [brand.public.home_url])[0]
+            home = urlsplit(brand.public.home_url)
+            if not isinstance(url, str) or any(ch.isspace() or ord(ch) < 32 for ch in url) or "\\" in url:
+                raise SetupError("目标页格式无效")
+            target = urlsplit(url)
+            if (not target.hostname or target.hostname.removeprefix("www.") != (home.hostname or "").removeprefix("www.")
+                    or target.username is not None or target.password is not None
+                    or target.port != home.port or target.scheme != "https" and not simulation):
+                raise SetupError("目标页必须使用品牌官网域名及 HTTPS")
         if not simulation:
             # A fresh isolated ledger must not stand in for the existing brand history.
             if set(config.get("history_csv", {})) != set(brands):
-                raise ValueError("每品牌必须指定已核对的历史 CSV，含在审和未决提交")
+                raise SetupError("每品牌必须指定已核对的历史 CSV，含在审和未决提交")
             apply_cnb_policies(brands)
         histories = config.get("history_csv", {})
         if not set(histories) <= set(brands):
-            raise ValueError("历史 CSV 含未启用品牌")
-        for path in histories.values():
-            with Path(path).open(encoding="utf-8-sig") as stream:
-                if "domain" not in (csv.DictReader(stream).fieldnames or ()):
-                    raise ValueError("历史 CSV 缺 domain 列")
-        return brands
+            raise SetupError("历史 CSV 含未启用品牌")
+        histories = {b: set(csv_domains(path)) for b, path in histories.items()}
+        excluded = {root_domain(d) for path in exclusions for d in csv_domains(path, ("domain", "url", "entry_url"))}
+        if config.get("new_only"):
+            excluded.update(root_domain(d) for domains in histories.values() for d in domains)
+        return env, histories, excluded
 
     @classmethod
     def initialize(cls, run, config, *, confirm_start=False):
         authorization = confirm_authorization(config, confirm_start=confirm_start)
-        validated_brands = cls.validate_setup(config)
-        if authorization["state"] == "confirmed":
-            cnb = config["cnb"]
-            brands = dict(cnb["brands"])
-            for name, brand in validated_brands.items():
-                brands[name] = {**brands[name], "policies": brand.policies.model_dump()}
-            config = {**config, "cnb": {**cnb, "brands": brands}}
+        env, histories, excluded = cls._prepare(config)
+        config = {**config, "cnb": env.model_dump(by_alias=True, mode="json")}
+        inspect_assets(config, env.enabled_brands())
+        if (run.path / "assets").exists() or (run.path / "assets").is_symlink():
+            raise SetupError("本次运行需要全新目录，已有素材不能混用")
         run.initialize()
+        config["available_assets"] = inspect_assets(config, env.enabled_brands(), run=run)
+        config.pop("asset_files", None)
+        if config.get("exclude_csv"):
+            write_json(run.local / "excluded.json", sorted(excluded))
         write_json(run.local / "config.json", {**config, "startup_authorization": authorization})
         campaign = cls(run)
-        for brand, path in config.get("history_csv", {}).items():
-            with Path(path).open(encoding="utf-8-sig") as stream:
-                for row in csv.DictReader(stream):
-                    value = str(row.get("domain") or "").strip()
-                    host = urlsplit(value if "://" in value else f"https://{value}").hostname
-                    if host and "." in host:
-                        campaign.ledger.add_history(brand, host, route="provided_history")
+        for brand, domains in histories.items():
+            for host in domains:
+                campaign.ledger.add_history(brand, host, route="provided_history")
         return campaign
 
     def add_candidates(self, rows, source):
         added = 0
         with self.run.lock("schedule"):
-            known = {site["domain"] for site in self.ledger.list_sites(limit=1000000)}
+            with closing(self.ledger.connect(readonly=True)) as db:
+                known = {root_domain(row[0]) for row in db.execute("SELECT domain FROM sites")}
+            if self.config.get("exclude_csv"):
+                known.update(read_json(self.run.local / "excluded.json"))
             for row in rows:
                 self.run.active()
                 url = clean_url(str(row["entry_url"]))
@@ -126,6 +247,9 @@ class Campaign:
                     raise ValueError("注册邮箱要求必须为布尔值")
                 if not domain or parsed.username or parsed.password:
                     raise ValueError("候选入口无效")
+                root = root_domain(domain)
+                if root in known:
+                    continue
                 self._check_source_url(parsed)
                 evidence = row.get("free_evidence")
                 meta = {"source": source, "eligible_brands": brands, "assigned_brand": assigned,
@@ -140,13 +264,11 @@ class Campaign:
                     self._check_source_url(link)
                     meta["free_evidence"] = {"url": evidence["url"], "excerpt": excerpt[:280]}
                 self.run.active()
-                if domain in known:
-                    continue
                 self.ledger.upsert_site(
                     domain, entry_url=url, decision="candidate", reason="candidate_intake",
                     categories=row.get("categories", []), source_meta=meta,
                 )
-                known.add(domain)
+                known.add(root)
                 added += 1
         return added
 
@@ -165,15 +287,30 @@ class Campaign:
                 raise ValueError("目录入口必须使用 HTTPS")
             assert_public_host(host, parsed.port or 443)
 
+    def progress(self):
+        # Read one snapshot across rounds. A public check alone is not a receipt.
+        params = tuple(POSITIVE_STATUSES)
+        marks = ",".join("?" for _ in params)
+        with closing(self.ledger.connect(readonly=True)) as db:
+            counts = dict(db.execute(
+                f"SELECT brand, count(DISTINCT domain) FROM jobs WHERE native_receipt=1 "
+                f"AND status IN ({marks}) GROUP BY brand", params))
+        return {brand: {"confirmed": counts.get(brand, 0),
+                        "remaining": max(0, self.goal - counts.get(brand, 0)) if self.goal else None}
+                for brand in self.brands}
+
+    def _quotas(self):
+        if self.goal is None:
+            return dict.fromkeys(self.brands, self.width)
+        return {b: min(self.width, p["remaining"]) for b, p in self.progress().items()}
+
     def _domains_used(self):
-        return {
-            root_domain(job["domain"])
-            for batch in self.ledger.list_batches(limit=1000000)
-            for job in self.ledger.list_jobs(batch["id"])
-        }
+        with closing(self.ledger.connect(readonly=True)) as db:
+            return {root_domain(row[0]) for row in db.execute("SELECT DISTINCT domain FROM jobs")}
 
     def brand_readiness(self, brand):
-        return brand_readiness(self.brands[brand])
+        return {**brand_readiness(self.brands[brand]),
+                "available_assets": self.config.get("available_assets", {}).get(brand, {})}
 
     def _eligible(self, site, *, honor_assignment=False):
         meta = site["source_meta"]
@@ -248,15 +385,15 @@ class Campaign:
                 },
             )
 
-    def _update_origins(self, brand):
-        # Include only origins ever assigned to this brand in the local run. The
-        # CNB job additionally checks the specific site's domain and target.
-        seen = set()
-        for batch in self.ledger.list_batches(limit=1000000):
-            for job in self.ledger.list_jobs(batch["id"], brand=brand):
-                parsed = urlsplit(job["entry_url"])
-                seen.add(f"{parsed.scheme}://{parsed.netloc}")
-        write_json(self.run.local / f"origins-{brand}.json", sorted(seen))
+    def _update_origins(self):
+        # One compact scan for every brand, including earlier rounds.
+        seen = {b:set() for b in self.brands}
+        with closing(self.ledger.connect(readonly=True)) as db:
+            for brand, url in db.execute("SELECT DISTINCT brand, entry_url FROM jobs"):
+                parsed = urlsplit(url)
+                seen[brand].add(f"{parsed.scheme}://{parsed.netloc}")
+        for brand, origins in seen.items():
+            write_json(self.run.local / f"origins-{brand}.json", sorted(origins))
 
     def _commit_plan(self, path):
         plan = read_json(path)
@@ -271,8 +408,7 @@ class Campaign:
                 authorized=True, config={"target_mode": "per_brand", "mode": "continuous_ego"},
             )
         self._insert(batch_id, round_no, picks)
-        for brand in self.brands:
-            self._update_origins(brand)
+        self._update_origins()
         self.run.active()
         if round_no == 2:
             self.ledger.set_batch_phase(batch_id, "round2", actor="cnb-ego")
@@ -293,7 +429,7 @@ class Campaign:
                 if any(j["status"] in OPEN for j in jobs):
                     return {"state": batch["phase"], "batch": batch_id, "stage": "ordinary"}
                 if batch["phase"] == "round1":
-                    quotas = dict.fromkeys(self.brands, self.width)
+                    quotas = self._quotas()
                     reused = list(self._reuse_sites(jobs, quotas))
                     reserves = list(self._new_sites(quotas, self._domains_used())) if any(quotas.values()) else []
                     write_json(pending, {"batch": batch_id, "round": 2, "picks": reused + reserves})
@@ -304,10 +440,13 @@ class Campaign:
                     if not checks:
                         self.ledger.set_batch_phase(batch_id, "completed", actor="cnb-ego")
                     return {"state": "cycle_closed", "batch": batch_id, "checks": len(checks)}
+            quotas = self._quotas()
+            if not any(quotas.values()):
+                return {"state": "goal_reached"}
             count = len(self.ledger.list_batches(limit=1000000))
             if limit_cycles is not None and count >= limit_cycles:
                 return {"state": "simulation_done"}
-            picks = list(self._new_sites(dict.fromkeys(self.brands, self.width), self._domains_used()))
+            picks = list(self._new_sites(quotas, self._domains_used()))
             if not picks:
                 return {"state": "waiting_candidates"}
             next_id = f"C{count + 1:06d}"
@@ -316,6 +455,8 @@ class Campaign:
             return self._commit_plan(pending)
 
     def status(self):
+        progress = self.progress()
+        stage = self.run.local / "last-stage.json"
         batches = []
         for b in self.ledger.list_batches(limit=1000000):
             jobs = self.ledger.list_jobs(b["id"])
@@ -331,6 +472,9 @@ class Campaign:
                 ],
             })
         return {
+            **setup_summary(self.config, self.brands),
+            "progress": progress, "goal_met": all(p["remaining"] == 0 for p in progress.values()),
+            "last_stage": read_json(stage) if stage.exists() else None,
             "stopped": self.run.stop_file.exists(), "current": self.run.current(), "batches": batches,
             "candidate_count": len(self.ledger.list_sites(decision="candidate", limit=1000000)),
             "authorization": self.authorization,

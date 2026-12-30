@@ -82,6 +82,15 @@ class BrandGateway:
             bound = self.campaign.ledger.get_job(request["job_id"])
             if bound["batch_id"] != batch or bound["brand"] != self.brand:
                 raise ValueError("站点任务与当前批次或品牌不符")
+        # A delayed receipt can arrive after the next round has been allocated.
+        if (self.campaign.goal and not request.get("dry_run") and op in {"site_open", "form_submit", "auth_submit", "oauth_login", "oauth_continue"}
+                and self.campaign.progress()[self.brand]["remaining"] == 0):
+            ledger = self.campaign.ledger
+            for job in ledger.list_jobs(batch, brand=self.brand):
+                if job["status"] in OPEN and not job["submit_attempts"]:
+                    ledger.transition_job(job["id"], actor="cnb-ego", new_status="skipped",
+                                          detail_patch={"reason": "品牌已达收件目标"})
+            return {"state": "brand_goal_reached", "submitted": False}
         session = self._session(batch)
         if op == "site_open":
             if request.get("job_id") or request.get("entry_url"):

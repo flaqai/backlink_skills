@@ -1,11 +1,17 @@
-# CNB SPD 单文件夹版
+# CNB＋Ego 多品牌目录投递
 
 本目录包含一套 [CNB 程序](apps/marketing/spd/README.md)、[技能说明](.agents/skills/spd-skill/SKILL.md) 和 [Ego 工作流](ego/README.md)。请在本目录中运行命令，复制时保留隐藏的 `.agents` 目录。
+
+## 从这里开始
+
+在本目录使用 `./spd`。默认执行 Ego 工作流。首次安装运行 `bash setup.command`，然后按[开批指令](ego/开批指令.md)准备本批配置。[查看流程图](ego/README.md#多品牌投递流程)。
+
+首轮各品牌分开探索新站，第二轮给其他符合条件的品牌复用已收件目录，缺额补新站。设置每品牌回执目标时，达标品牌停止领取，全部达标后结束。省略目标时持续到用户停止。
 
 ## 开发入口
 
 - **Ego 工作流**　先看[多品牌流程图](ego/README.md#多品牌投递流程)，再读[开发交接](ego/开发交接.md)。执行 `sh ego/verify.sh` 可以离线检查调度、回执、跨品牌隔离和停止逻辑。首次安装依赖需要联网，无需真实账号或浏览器。
-- **CNB 基础程序**　使用下方的 `setup.command` 与 `./spd`。Ego 与基础程序共用 `apps/marketing/spd/`，无需再复制一份核心代码。
+- **CNB 基础程序**　保留在 `./spd base`，仅供明确指定基础程序的任务使用。Ego 与基础程序共用 `apps/marketing/spd/`，无需再复制一份核心代码。
 
 ## 从 GitHub 获取
 
@@ -22,8 +28,20 @@ cd CNB-SPD
 
 1. 准备 Git 和 [uv](https://docs.astral.sh/uv/)。首次安装需要联网。已有工具时无需重装。
 2. 双击 `setup.command`，也可以在此目录的终端运行 `bash setup.command`。它会核对发行文件、为本目录建立独立的本地 Git 记录（在整仓内运行也一样）、安装 Python 3.12 环境和依赖，再执行技能自检。不会关联远程仓库或上传文件。看到“自检通过”即表示本地程序已准备好。
-3. 用 Codex 或其他支持本地技能的工具打开整个 CNB-SPD 文件夹。若未自动发现技能，告诉它“请先读取 .agents/skills/spd-skill/SKILL.md 和 apps/marketing/spd/AGENTS.md，再用 ./spd harness check 检查环境”。
-4. 确需真实投递时，按[配置说明](apps/marketing/spd/README.md)建立自己的本地配置，核对浏览器档案、品牌资料和授权。运行 `./spd config validate` 和 `./spd doctor`。示例配置仅供参考，安装本身不会发起投递。
+3. 打开整个 `CNB-SPD` 目录，让执行者读取根目录的 `AGENTS.md` 及 `ego/开批指令.md`。配置、历史和运行目录只留本机。
+4. 用 `./spd preflight --config <本批配置>` 查看实际网址、Ego 档案匹配、回执目标和挖站来源数。基础程序的 BitBrowser 就绪结果不能验收 Ego。
+
+## 在已有 Orca 工作区安装
+
+如果 Orca 工作区已经有自己的 Git 记录，直接复制进来的文件可能没有被 Git 跟踪，即使校验值完全一致，核心检查也会拦截。从可信的当前发行目录执行以下命令。目标目录须为全新路径。
+
+```sh
+bash setup.command --install-to "$HOME/CNB-SPD-local"
+cd "$HOME/CNB-SPD-local"
+./spd harness check
+```
+
+安装程序仅复制发行清单内的文件，保留原工作区。私密配置、历史 CSV、品牌素材和挖站结果不会随安装迁移。使用绝对路径指定原配置，并核对配置引用的本机文件路径。不要在旧工作区强制提交全部文件或跳过检查。
 
 ## 日常使用
 

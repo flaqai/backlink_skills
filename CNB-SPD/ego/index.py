@@ -11,8 +11,8 @@ from authorization import EGO_FLOW, StartConfirmationRequired, authorization_sum
 from runtime import Run, read_json
 from brand import call_brand, serve_brand
 from driver import coordinate, scout_wait, serve_checks, stop, stop_status
-from ego import DEFAULT_EGO, verify_profiles
-from workflow import Campaign, brand_readiness
+from ego import DEFAULT_EGO, EgoUnavailable, verify_profiles
+from workflow import Campaign, SetupError, brand_readiness, inspect_assets, setup_summary
 
 
 def main():
@@ -57,15 +57,31 @@ def main():
     if args.op == "preflight":
         started = time.monotonic()
         config = read_json(args.config)
-        brands = Campaign.validate_setup(config)
-        matches = verify_profiles(config["ego"], ego_cli=config.get("ego_cli", DEFAULT_EGO))
+        env, histories, excluded = Campaign._prepare(config)
+        brands = env.enabled_brands()
+        assets = inspect_assets(config, brands)
+        simulated = config.get("simulation", False)
+        matches = dict.fromkeys(brands, None)
+        connection_error = None
+        if not simulated:
+            try:
+                matches = verify_profiles(config["ego"], ego_cli=config.get("ego_cli", DEFAULT_EGO))
+            except EgoUnavailable as exc:
+                connection_error = str(exc)
         return {
-            "ok": all(matches.values()),
+            **setup_summary(config, brands),
+            "ok": simulated or all(matches.get(b) for b in brands), "simulation": simulated,
+            "ego_connection_error": connection_error,
+            "excluded_root_domains": len(excluded),
+            "history_coverage": "not_verified",
+            "candidate_mode": "auto" if config.get("sources") else "manual_intake",
             "verification_mode": "none",
             "authorization": preflight_authorization(config),
             "brands": {
-                brand: {"ego_profile_matches": matches[brand],
-                        "history_csv_checked": brand in config.get("history_csv", {}),
+                brand: {"ego_profile_matches": matches.get(brand),
+                        "history_csv_checked": brand in histories,
+                        "history_domains": len(histories.get(brand, ())),
+                        "available_assets": assets[brand],
                         **brand_readiness(cfg)}
                 for brand, cfg in brands.items()
             },
@@ -81,6 +97,7 @@ def main():
         except StartConfirmationRequired as exc:
             parser.error(str(exc))
         return {
+            **setup_summary(campaign.config, campaign.brands),
             "ready": True, "simulation": bool(config.get("simulation")),
             "authorization": campaign.authorization,
             "brand_readiness": {brand: campaign.brand_readiness(brand) for brand in campaign.brands},
@@ -115,6 +132,9 @@ if __name__ == "__main__":
         print(json.dumps(result, ensure_ascii=False))
         if result.get("ok") is False or result.get("stopped_confirmed") is False:
             sys.exit(2)
+    except (SetupError, EgoUnavailable) as exc:
+        print(json.dumps({"ok": False, "error": str(exc)}, ensure_ascii=False), file=sys.stderr)
+        sys.exit(2)
     except Exception as exc:
         # The CNB library handles redaction for browser RPCs. Configuration
         # errors can contain input values, so don't dump validation details.

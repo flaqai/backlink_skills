@@ -20,14 +20,37 @@ DEFAULT_EGO = Path(os.environ.get("CNB_EGO_CLI", HERE / "instance.sh")).expandus
 LOCAL_DEPS = Path.home() / ".local/share/cnb-ego/deps"
 
 
+class EgoUnavailable(RuntimeError):
+    """No reliable inventory was returned. Never expose the process output."""
+
+
 def verify_profiles(bindings, *, ego_cli=DEFAULT_EGO):
+    if Path(ego_cli).resolve() == (HERE / "instance.sh").resolve():
+        missing = [k for k in ("CNB_EGO_APP", "CNB_EGO_DATA", "CNB_EGO_SERVER") if not os.environ.get(k)]
+        if missing:
+            raise EgoUnavailable("未配置命名实例 " + ", ".join(missing))
     prefix = "CNB_EGO_PROFILES="
     script = 'console.log("CNB_EGO_PROFILES="+JSON.stringify((await profiles()).map(({id,name})=>[id,name])));'
-    result = subprocess.run([str(ego_cli)], input=script, text=True, capture_output=True, timeout=12)
+    try:
+        result = subprocess.run([str(ego_cli)], input=script, text=True, capture_output=True, timeout=12)
+    except subprocess.TimeoutExpired:
+        raise EgoUnavailable("Ego 实例读取超时") from None
+    except (OSError, UnicodeError):
+        raise EgoUnavailable("Ego 入口无法运行，请检查安装和执行权限") from None
     lines = [line[len(prefix):] for line in result.stdout.splitlines() if line.startswith(prefix)]
     if result.returncode or len(lines) != 1:
-        return dict.fromkeys(bindings, False)
-    inventory = dict(json.loads(lines[0]))
+        raise EgoUnavailable("未取得 Ego 档案清单，请检查程序及已运行的命名实例")
+    try:
+        rows = json.loads(lines[0])
+        if not isinstance(rows, list) or not all(
+            isinstance(row, list) and len(row) == 2 and all(isinstance(v, str) for v in row) for row in rows
+        ):
+            raise ValueError
+        inventory = dict(rows)
+        if len(inventory) != len(rows):
+            raise ValueError
+    except ValueError:
+        raise EgoUnavailable("Ego 档案清单格式异常或编号重复") from None
     return {brand: inventory.get(binding["profile_id"]) == binding["profile_name"] for brand, binding in bindings.items()}
 
 

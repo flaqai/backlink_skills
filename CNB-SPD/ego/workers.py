@@ -145,6 +145,8 @@ class Workers:
                     work += f" 本用例演练在途叫停。导入后运行 {command} scout-wait --after 999999 --wait 120 等停止信号。"
             else:
                 work = (
+                    f"本次启用品牌及分类：{[(b, c.public.categories) for b, c in self.campaign.brands.items()]}。"
+                    "独立搜索新目录，不读取旧候选、旧批次或私密文件。"
                     f"只从本次指定公开来源找适合配置品牌的投稿入口。来源范围 {source['brief']}。"
                     "找到首条合适候选就交回。每条 JSON 包含 entry_url、eligible_brands、categories，"
                     "已知必需注册邮箱时标 requires_registration_email=true，"
@@ -170,6 +172,9 @@ class Workers:
             "确认本品牌查重、免费和目标页后填表；用 CNB 批量提交与回执入口。结站后立即领下一项，"
             "领站返回的 free_evidence 是核验线索；看到免费条件待核实时，先核对线索是否适用当前表单。"
             f"{EGO_FLOW}若操作已返回 finished，直接领下一项。"
+            f"本批目标页为 {(self.campaign.brands[brand].public.target_pages or [self.campaign.brands[brand].public.home_url])[0]}。"
+            f"本品牌可上传的文件名 {self.campaign.brand_readiness(brand)['available_assets']}。缺项不借用其他品牌素材。"
+            "仅在 Ego 内工作。收到 brand_goal_reached 立即结束，其他品牌继续。"
             "不请主控逐站派单。无法确认是否发送的项只读，由程序另外回查。"
             f"用户停止后结束，不另起浏览器或会话。仅使用当前接入层开放的操作，参数查阅 {CNB / 'references/session.md'}。",
         )
