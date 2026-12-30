@@ -62,7 +62,11 @@ def verify_profiles(bindings, *, ego_cli=DEFAULT_EGO, ensure=False, run=None, re
             raise ValueError
     except ValueError:
         raise EgoUnavailable("Ego 档案清单格式异常或编号重复") from None
-    return {brand: inventory.get(binding["profile_id"]) == binding["profile_name"] for brand, binding in bindings.items()}
+    labels = [name.strip().casefold() for name in inventory.values()]
+    return {brand: (binding["profile_id"] != "Default"
+                    and inventory.get(binding["profile_id"]) == binding["profile_name"]
+                    and labels.count(binding["profile_name"].strip().casefold()) == 1)
+            for brand, binding in bindings.items()}
 
 
 def _load_websockets():

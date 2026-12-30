@@ -170,8 +170,18 @@ async function relay() {
 
   await enroll(first);
   ws.onclose = () => { open = false; };
-  ws.onmessage = async event => {
+  // Concurrent space checks can invert mousePressed/mouseReleased. Keep input
+  // ordered within this space without blocking reads or navigation responses.
+  let inputs = Promise.resolve();
+  ws.onmessage = event => {
     const message = JSON.parse(event.data);
+    if (message.method.startsWith("Input.")) {
+      inputs = inputs.then(() => dispatch(message));
+    } else {
+      void dispatch(message);
+    }
+  };
+  async function dispatch(message) {
     try {
       const result = await handle(message);
       send({id: message.id, sessionId: message.sessionId, result: result || {}});
@@ -180,7 +190,7 @@ async function relay() {
         code: -32000, message: String(error.message).replace(/https?:\S+/g, "[url]").slice(0, 120)
       }});
     }
-  };
+  }
   send({ready: true, spaceId: task.spaceId, profileId: profile.id, name: config.name});
   while (open && !fs.existsSync(config.stop)) {
     for (const entry of tabs.values()) {

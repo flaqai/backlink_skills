@@ -9,6 +9,7 @@ import time
 
 from authorization import EGO_FLOW, StartConfirmationRequired, authorization_summary, preflight_authorization
 from runtime import Run, Stopped, read_json
+from provision import check_device, provision, resolve_config
 from brand import call_brand, serve_brand
 from driver import coordinate, scout_wait, serve_checks, stop, stop_status
 from ego import DEFAULT_EGO, EgoUnavailable, verify_profiles
@@ -23,6 +24,8 @@ def main():
     commands.add_parser("authorization", help="查看真实启动需一次确认的固定授权范围")
     commands.add_parser("verification", help="查看当前人机验证处理方式")
     commands.add_parser("guide", help="原样输出本机 Ego 官方手册")
+    setup = commands.add_parser("setup-ego", help="初始化专用实例，核对或创建品牌档案和空间，不开批")
+    setup.add_argument("--config", required=True)
     preflight = commands.add_parser("preflight")
     preflight.add_argument("--config", required=True)
     preflight.add_argument("--ensure-ego", action="store_true", help="仅启动或复用已配置的 Ego 实例并核对档案，不启动投递")
@@ -55,9 +58,14 @@ def main():
         return {"verification_mode": "none", "guide": EGO_FLOW}
     if args.op == "authorization":
         return authorization_summary("pending_confirmation")
+    if args.op == "setup-ego":
+        if args.run:
+            parser.error("setup-ego 不接受任务目录")
+        return provision(read_json(args.config))
     if args.op == "preflight":
         started = time.monotonic()
-        config = read_json(args.config)
+        config = resolve_config(read_json(args.config))
+        check_device(config)
         env, histories, excluded = Campaign._prepare(config)
         brands = env.enabled_brands()
         assets = inspect_assets(config, brands)
@@ -97,7 +105,8 @@ def main():
         parser.error("此命令需要 --run")
     run = Run(args.run)
     if args.op == "init":
-        config = read_json(args.config)
+        config = resolve_config(read_json(args.config))
+        check_device(config)
         try:
             campaign = Campaign.initialize(run, config, confirm_start=args.confirm_start)
         except StartConfirmationRequired as exc:

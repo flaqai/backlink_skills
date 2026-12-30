@@ -29,8 +29,9 @@ cd CNB-SPD
 1. 准备 Git 和 [uv](https://docs.astral.sh/uv/)。首次安装需要联网。已有工具时无需重装。
 2. 双击 `setup.command`，也可以在此目录的终端运行 `bash setup.command`。它会核对发行文件、为本目录建立独立的本地 Git 记录（在整仓内运行也一样）、安装 Python 3.12 环境和依赖，再执行技能自检。不会关联远程仓库或上传文件。看到“自检通过”即表示本地程序已准备好。
 3. 打开整个 `CNB-SPD` 目录，让执行者读取根目录的 `AGENTS.md` 及 `ego/开批指令.md`。配置、历史和运行目录只留本机。
-4. 用 `./spd preflight --config <本批配置>` 查看实际网址、Ego 档案匹配、回执目标和挖站来源数。基础程序的 BitBrowser 就绪结果不能验收 Ego。
-5. 首次配置[本机专用实例](ego/开批指令.md#本机专用实例)后，正式调度会自动复用或重新打开它。只恢复浏览器并核对档案，可用 `./spd preflight --config <本批配置> --ensure-ego`。
+4. 首次配置新设备或新增品牌时，按[建档说明](ego/开批指令.md#本机专用实例)执行 `./spd setup-ego --config <本批配置>`。已装 Ego Lite 的 Mac 可自动创建专用实例、品牌档案和空白空间。已有档案按本机绑定复用。此操作不会登录或启动投递。
+5. 用 `./spd preflight --config <本批配置>` 查看实际网址、Ego 档案匹配、回执目标和挖站来源数。基础程序的 BitBrowser 就绪结果不能验收 Ego。
+6. 首次配置[本机专用实例](ego/开批指令.md#本机专用实例)后，正式调度会自动复用或重新打开它。只恢复浏览器并核对档案，可用 `./spd preflight --config <本批配置> --ensure-ego`。
 
 ## 在已有 Orca 工作区安装
 

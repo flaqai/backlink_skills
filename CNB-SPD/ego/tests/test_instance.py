@@ -17,7 +17,7 @@ from workflow import Campaign
 
 @pytest.fixture
 def browser(tmp_path, monkeypatch):
-    for key in (*instance.KEYS, "CNB_EGO_INSTANCE_FILE", "CNB_EGO_CLI"):
+    for key in (*instance.KEYS, "CNB_EGO_INSTANCE_FILE", "CNB_EGO_CLI", "CNB_EGO_HOME"):
         monkeypatch.delenv(key, raising=False)
     monkeypatch.setenv("HOME", str(tmp_path))
     folder = tmp_path / ".local/share/CNB-Ego"

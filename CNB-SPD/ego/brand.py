@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import time
 
+from provision import check_device
 from ego import DEFAULT_EGO, connect_ego
 from modules.browser import BrandBrowserSession, call_uds_rpc, serve_uds_rpc
 from modules.config import SecretRedactor
@@ -172,6 +173,8 @@ class BrandGateway:
 
 
 def serve_brand(campaign, brand):
+    campaign.run.active()
+    check_device(campaign.config)
     cli = campaign.config.get("ego_cli", DEFAULT_EGO)
     with connect_ego(campaign.run, brand, campaign.bindings[brand], ego_cli=cli) as (context, _scope):
         gateway = BrandGateway(campaign, brand, context)

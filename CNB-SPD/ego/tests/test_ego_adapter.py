@@ -28,7 +28,7 @@ def test_profile_binding_isolation_and_stop():
             self.send_response(200)
             self.send_header("Content-Type", "text/html")
             self.end_headers()
-            self.wfile.write(b"<title>CNB Ego local fixture</title><p>Local only</p>")
+            self.wfile.write(b"<title>CNB Ego local fixture</title><button>Local only</button>")
 
         def log_message(self, *_):
             return
@@ -51,6 +51,16 @@ def test_profile_binding_isolation_and_stop():
                     page = context.new_page()
                     page.goto(f"{origin}/{name}", timeout=6000)
                     assert page.title() == "CNB Ego local fixture"
+                    if name == "ExampleA":
+                        page.evaluate("""() => {
+                            window.inputLog = [];
+                            for (const kind of ["mousedown", "mouseup", "click"])
+                                document.addEventListener(kind, () => window.inputLog.push(kind));
+                        }""")
+                        button = page.locator("button")
+                        for _ in range(12):
+                            button.click(timeout=3000)
+                        assert page.evaluate("window.inputLog") == ["mousedown", "mouseup", "click"] * 12
                     page.close()
                     if name == "ExampleB":
                         run.mark_stopped()

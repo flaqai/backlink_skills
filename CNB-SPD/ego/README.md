@@ -18,6 +18,10 @@
 
 在 `CNB-SPD/` 下运行 `sh ego/verify.sh`。需要 Python 3.12、uv 和 macOS 或支持进程组的 Unix 环境。首次安装依赖可能需要联网。默认跳过 5 项依赖 Ego 实机的测试，不启动投递。测试通过后可运行 `ego/.venv/bin/python ego/index.py authorization` 查看授权模板。
 
+## 首次建档
+
+在已安装 Ego Lite 的 Mac 上，用 `./spd setup-ego --config <本机配置>` 准备实例、品牌档案和空白空间。参见[首次配置、重试和已有档案绑定](开批指令.md#本机专用实例)。普通预检不会自动建档。
+
 ## 浏览器联调
 
 仅在已准备独立测试档案的设备上进行。通过 `CNB_EGO_CLI` 指向能从标准输入接收脚本的命名实例入口。也可以使用自带的 `ego/instance.sh`，按[本机配置](开批指令.md#本机专用实例)设置应用、原数据目录和实例名。测试里的 ExampleA、ExampleB 是虚构档案，在本地测试副本中替换两份映射后才能联调。

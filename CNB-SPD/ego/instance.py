@@ -6,7 +6,10 @@ import fcntl
 import os
 from pathlib import Path
 import re
+import pwd
 import shlex
+import secrets
+import shutil
 import subprocess
 import sys
 import time
@@ -23,7 +26,7 @@ def settings():
     # Read only the three assignments. Never source a shell file.
     values = {k: os.environ[k] for k in KEYS if os.environ.get(k)}
     selected = os.environ.get("CNB_EGO_INSTANCE_FILE")
-    file = Path(selected).expanduser() if selected else Path.home() / ".local/share/CNB-Ego/instance.env"
+    file = Path(selected).expanduser() if selected else local_dir() / "instance.env"
     if selected or (not values and file.is_file()):
         try:
             rows = file.read_text(encoding="utf-8").splitlines()
@@ -94,6 +97,8 @@ class Instance:
         return matches[0] if matches else None
 
     def launch(self):
+        if sys.platform == "darwin" and Path.home().resolve() != Path(pwd.getpwuid(os.getuid()).pw_dir).resolve():
+            raise EgoUnavailable("请使用本机登录用户的 HOME，测试隔离请用 CNB_EGO_HOME，以免影响钥匙串")
         try:
             subprocess.run(["/usr/bin/open", "-g", "-n", str(self.app), "--args",
                             f"--user-data-dir={self.data}", f"--ego-server-name={self.server}",
@@ -102,12 +107,12 @@ class Instance:
         except (OSError, subprocess.SubprocessError):
             raise EgoUnavailable("Ego 启动未确认，未重复启动") from None
 
-    def ensure(self, run=None, timeout=18):
+    def ensure(self, run=None, timeout=18, *, initialize=False):
         if run:
             run.active()
         if not os.access(self.cli, os.X_OK) or not os.access(self.app / "Contents/MacOS/ego lite", os.X_OK):
             raise EgoUnavailable("指定的 Ego 应用或命令行程序不可用")
-        if not (self.data / "Local State").is_file():
+        if not (self.data / "Local State").is_file() and not initialize:
             raise EgoUnavailable("未找到已有 Ego 数据目录，不创建空档案")
         deadline = time.monotonic() + timeout
         # Serialize starts across all runs of this user, even with conflicting settings.
@@ -127,6 +132,9 @@ class Instance:
                 raise EgoUnavailable("等待其他启动请求超时")
             if self.running():
                 return "reused"
+            if initialize and not (self.data / "Local State").is_file():
+                if not self.data.is_dir() or any(self.data.iterdir()):
+                    raise EgoUnavailable("目录已有未知数据，不初始化")
             # A previous owner may have exited after open(1) accepted the request.
             # Do not submit another launch while the first one could still arrive.
             marker = folder / ("pending-" + self.server)
@@ -150,6 +158,58 @@ class Instance:
                 time.sleep(0.2)
         raise EgoUnavailable("未等到指定的 Ego 实例，不重复启动")
 
+
+
+def local_dir():
+    # Isolate test installations without changing macOS HOME or the login keychain.
+    folder = Path(os.environ.get("CNB_EGO_HOME") or Path.home() / ".local/share/CNB-Ego")
+    if not folder.is_absolute():
+        raise EgoUnavailable("CNB_EGO_HOME 必须是绝对路径")
+    return folder.resolve()
+
+
+def find_app():
+    choices = [Path.home() / "Applications/ego lite.app", Path("/Applications/ego lite.app")]
+    cli = shutil.which("ego-browser")
+    if cli:
+        choices.extend(p for p in Path(cli).resolve().parents if p.name.endswith(".app"))
+    found = {p.resolve() for p in choices if os.access(p / "Contents/MacOS/ego lite", os.X_OK)
+             and os.access(Instance(p, p, "").cli, os.X_OK)}
+    if len(found) != 1:
+        raise EgoUnavailable("未找到唯一的 Ego Lite 安装，请安装后重试或配置专用实例")
+    return found.pop()
+
+
+def prepare_device(*, allow_new=True):
+    """Under the provisioning lock, only a fresh installation can mint a directory."""
+    folder = local_dir()
+    env = folder / "instance.env"
+    data = folder / "browser-data"
+    pending = folder / "initializing"
+    explicit = any(os.environ.get(key) for key in (*KEYS, "CNB_EGO_INSTANCE_FILE"))
+    if not explicit and not env.exists():
+        if env.is_symlink() or data.exists() or data.is_symlink() or (folder / "bindings.json").exists():
+            raise EgoUnavailable("已有浏览器目录但缺少实例配置，请恢复原 instance.env")
+        if not allow_new:
+            raise EgoUnavailable("已有档案编号，请先配置对应的原实例，不在新目录寻找旧档案")
+        app = find_app()
+        server = "cnb-spd-" + secrets.token_hex(6)
+        pending.write_text(server)
+        pending.chmod(0o600)
+        with env.open("x", encoding="utf-8") as f:
+            os.fchmod(f.fileno(), 0o600)
+            for key, value in zip(KEYS, (app, data, server)):
+                print(f"export {key}={shlex.quote(str(value))}", file=f)
+    target = settings()
+    fresh = (not explicit and pending.is_file() and pending.read_text() == target.server
+             and target.data == data.resolve() and not data.is_symlink()
+             and not (folder / "bindings.json").exists())
+    if fresh:
+        data.mkdir(mode=0o700, exist_ok=True)
+    action = target.ensure(initialize=fresh)
+    if fresh and (data / "Local State").is_file():
+        pending.unlink(missing_ok=True)
+    return target, action
 
 if __name__ == "__main__":
     try:

@@ -11,3 +11,4 @@ private/
 /ego/*.json
 /ego/*.csv
 instance.env
+bindings.json

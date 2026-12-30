@@ -10,6 +10,7 @@ import time
 
 from runtime import HERE, Stopped, owned_running, read_json, write_json
 from brand import call_brand
+from provision import check_device
 from ego import DEFAULT_EGO, verify_profiles
 from modules.orchestrator import verify_public_links
 from workers import Workers
@@ -144,6 +145,7 @@ def coordinate(campaign, *, use_orca=False, cycles=None, tick_interval=0.4):
     with run.lock("driver", blocking=False):
         run.active()
         if not campaign.config.get("simulation"):
+            check_device(campaign.config)
             report = {}
             matches = verify_profiles(campaign.bindings, ego_cli=campaign.config.get("ego_cli", DEFAULT_EGO),
                                       ensure=True, run=run, report=report)
