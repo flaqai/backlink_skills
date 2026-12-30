@@ -1,0 +1,154 @@
+"""Connect CNB's existing Playwright session to an individually owned Ego space."""
+
+from __future__ import annotations
+
+import contextlib
+import hashlib
+import json
+import os
+import secrets
+import subprocess
+import sys
+import tempfile
+import threading
+import time
+from pathlib import Path
+
+from runtime import HERE, read_json, write_json
+
+DEFAULT_EGO = Path(os.environ.get("CNB_EGO_CLI", HERE / "instance.sh")).expanduser()
+LOCAL_DEPS = Path.home() / ".local/share/cnb-ego/deps"
+
+
+def verify_profiles(bindings, *, ego_cli=DEFAULT_EGO):
+    prefix = "CNB_EGO_PROFILES="
+    script = 'console.log("CNB_EGO_PROFILES="+JSON.stringify((await profiles()).map(({id,name})=>[id,name])));'
+    result = subprocess.run([str(ego_cli)], input=script, text=True, capture_output=True, timeout=12)
+    lines = [line[len(prefix):] for line in result.stdout.splitlines() if line.startswith(prefix)]
+    if result.returncode or len(lines) != 1:
+        return dict.fromkeys(bindings, False)
+    inventory = dict(json.loads(lines[0]))
+    return {brand: inventory.get(binding["profile_id"]) == binding["profile_name"] for brand, binding in bindings.items()}
+
+
+def _load_websockets():
+    # Prefer the installed dependency, with the already validated local one as fallback.
+    try:
+        from websockets.sync.server import serve
+    except ImportError:
+        sys.path.append(os.environ.get("CNB_EGO_WEBSOCKETS_PATH", str(LOCAL_DEPS)))
+        from websockets.sync.server import serve
+    return serve
+
+
+def _config(run, brand, binding):
+    identity = hashlib.sha256(str(run.path).encode()).hexdigest()[:10]
+    return {
+        "name": f"CNB-Ego-{identity}-{brand}",
+        "profile": binding["profile_id"],
+        "profileName": binding["profile_name"],
+        "stop": str(run.stop_file),
+        "origins": str(run.local / f"origins-{brand}.json"),
+    }
+
+
+def _source(config):
+    return "const config = " + json.dumps(config) + ";\n" + (HERE / "ego-relay.mjs").read_text()
+
+
+@contextlib.contextmanager
+def connect_ego(run, brand, binding, *, ego_cli=DEFAULT_EGO):
+    from playwright.sync_api import sync_playwright
+
+    run.active()
+    config = _config(run, brand, binding)
+    if not Path(config["origins"]).exists():
+        write_json(Path(config["origins"]), [])
+    serve = _load_websockets()
+    ready = threading.Event()
+    peers = {}
+    scope = {}
+    key = secrets.token_urlsafe(24)
+
+    def forward(connection):
+        request = connection.request
+        side = {f"/ego-{key}": "ego", f"/pw-{key}": "pw"}.get(request.path)
+        if not side or side in peers or request.headers.get("origin") not in (None, "null"):
+            return
+        peers[side] = connection
+        try:
+            for message in connection:
+                if run.stop_file.exists():
+                    break
+                if side == "ego" and not ready.is_set():
+                    reply = json.loads(message)
+                    if reply.get("ready") and reply.get("profileId") == config["profile"] and reply.get("name") == config["name"]:
+                        scope.update(reply)
+                        ready.set()
+                    continue
+                other = peers.get("pw" if side == "ego" else "ego")
+                if other:
+                    other.send(message)
+        finally:
+            other = peers.get("pw" if side == "ego" else "ego")
+            if other:
+                other.close()
+
+    with serve(forward, "127.0.0.1", 0, max_size=32 * 1024 * 1024) as server, tempfile.TemporaryFile() as errors:
+        port = server.socket.getsockname()[1]
+        config["relay"] = f"ws://127.0.0.1:{port}/ego-{key}"
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        script = subprocess.Popen(
+            [str(ego_cli)], stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=errors, text=True,
+        )
+        try:
+            script.stdin.write(_source(config))
+            script.stdin.close()
+            deadline = time.monotonic() + 12
+            while not ready.wait(0.05):
+                run.active()
+                if script.poll() is not None or time.monotonic() >= deadline:
+                    errors.seek(0)
+                    stderr = errors.read().decode(errors="replace")
+                    known = next((m for m in ("brand profile mismatch", "brand, space, or ownership mismatch",
+                                              "run space already exists", "user owns", "new blank page required")
+                                  if m in stderr), "Ego did not confirm the task space")
+                    raise RuntimeError(known)
+            run.active()
+            write_json(run.local / f"space-{brand}.json", scope)
+            with sync_playwright() as playwright:
+                browser = playwright.chromium.connect_over_cdp(
+                    f"ws://127.0.0.1:{port}/pw-{key}", timeout=12000, no_defaults=True,
+                )
+                if len(browser.contexts) != 1 or len(browser.contexts[0].pages) != 1:
+                    raise RuntimeError("Ego task space must start with exactly one managed page")
+                yield browser.contexts[0], scope
+        finally:
+            for connection in list(peers.values()):
+                with contextlib.suppress(Exception):
+                    connection.close()
+            server.shutdown()
+            if script.poll() is None:
+                script.terminate()
+                try:
+                    script.wait(timeout=3)
+                except subprocess.TimeoutExpired:
+                    script.kill()
+                    script.wait()
+
+
+def release_ego(run, brand, binding, *, ego_cli=DEFAULT_EGO):
+    # Used on successful fixture teardown, or when the caller explicitly releases this run's tabs.
+    if not (run.local / f"space-{brand}.json").is_file():
+        return
+    scope = read_json(run.local / f"space-{brand}.json")
+    if scope["profileId"] != binding["profile_id"]:
+        raise RuntimeError("refusing to release a different profile")
+    conf = _config(run, brand, binding)
+    conf["cleanup"] = True
+    conf["name"] = scope["name"]
+    conf["spaceId"] = scope["spaceId"]
+    result = subprocess.run([str(ego_cli)], input=_source(conf), capture_output=True, text=True, timeout=20)
+    if result.returncode:
+        raise RuntimeError("Ego did not confirm cleanup of the owned task space")

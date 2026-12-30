@@ -1,0 +1,6 @@
+# Python 3.12. CNB adapter and offline tests.
+httpx==0.29.0
+pydantic==2.14.4
+playwright==1.66.1
+websockets==15.0.1
+pytest==9.2.0

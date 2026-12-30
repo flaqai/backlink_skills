@@ -22,6 +22,7 @@
 | 内容 | 适合场景 | 核心特点 |
 |---|---|---|
 | [Free Backlink Prospecting Workflow for SEO](free-backlink-prospecting-workflow-for-seo/README.md) · [中文](free-backlink-prospecting-workflow-for-seo/README.zh-CN.md) | 扩充免费提交入口和免费自主发文平台 | 免费提交候选、待试发平台、历史去重及工作簿 |
+| [CNB SPD](CNB-SPD/README.md) · [Ego 工作流](CNB-SPD/ego/README.md) | 多品牌目录投递与开发测试 | 首轮分开探索，二轮复用有回执的目录，支持只读回查和统一停止 |
 | [`SPD V1 Batch`](submit-product-directories-v1-batch/SKILL.md) | 已经有一批合法、相关的目录 URL，希望用 Codex 批量推进 | URL 规范化、去重、分片、验证优先、逐站提交、断点恢复、吞吐统计 |
 | [`SPD V2 Quality`](submit-product-directories-v2-quality/SKILL.md) | 希望 Codex 按顺序少量提交，更重视渠道质量和长期价值 | 每批最多 10 个站点、质量门槛、逐动作授权、证据记录、发布后质量检查 |
 | [`writer`](writer/SKILL.md) | 官网博客、教程、对比、榜单、解释文等通用 SEO 内容 | 选题、提纲、事实核查、SEO 审计、改写、humanization、图片与文件打包 |

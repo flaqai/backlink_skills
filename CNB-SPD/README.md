@@ -1,6 +1,11 @@
 # CNB SPD 单文件夹版
 
-这是 [公开版本 059681b](https://github.com/flaqai/backlink_skills/commit/059681b10dd465a6867a0bf86ce4f42189bf7f43) 的独立分发包。技能和执行程序都在 `CNB-SPD` 文件夹内。复制时请保留隐藏的 `.agents` 目录。
+本目录包含一套 [CNB 程序](apps/marketing/spd/README.md)、[技能说明](.agents/skills/spd-skill/SKILL.md) 和 [Ego 工作流](ego/README.md)。请在本目录中运行命令，复制时保留隐藏的 `.agents` 目录。
+
+## 开发入口
+
+- **Ego 工作流**　先读[开发交接](ego/开发交接.md)。执行 `sh ego/verify.sh` 可以离线检查调度、回执、跨品牌隔离和停止逻辑。首次安装依赖需要联网，无需真实账号或浏览器。
+- **CNB 基础程序**　使用下方的 `setup.command` 与 `./spd`。Ego 与基础程序共用 `apps/marketing/spd/`，无需再复制一份核心代码。
 
 ## 从 GitHub 获取
 

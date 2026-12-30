@@ -18,7 +18,7 @@ if [[ ! -e .git ]]; then
   done < SHA256SUMS
   git init -q --template=
   git -c core.hooksPath=/dev/null add -f -- "${files[@]}" SHA256SUMS
-  git -c core.hooksPath=/dev/null -c user.name=SPD -c user.email=local@example.invalid -c commit.gpgSign=false commit -qm "CNB SPD public baseline 059681b"
+  git -c core.hooksPath=/dev/null -c user.name=SPD -c user.email=local@example.invalid -c commit.gpgSign=false commit -qm "CNB SPD local baseline"
 fi
 [[ -d .git && ! -L .git ]] || { echo "请使用独立的本地目录。"; exit 1; }
 git rev-parse --verify HEAD >/dev/null || { echo "本地初始化未完成，请使用新的干净副本。"; exit 1; }

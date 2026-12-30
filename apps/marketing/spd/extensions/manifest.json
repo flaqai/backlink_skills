@@ -1,5 +1,0 @@
-{
-  "schema_version": 1,
-  "description": "Declarative Operator Zone extension registry. Place JSON definitions in sources/, screening/, receipts/, or playbooks/.",
-  "supported_folders": ["sources", "screening", "receipts", "playbooks"]
-}

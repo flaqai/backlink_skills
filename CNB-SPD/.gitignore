@@ -1,3 +1,12 @@
 __pycache__/
 *.py[cod]
 .DS_Store
+.venv/
+.pytest_cache/
+.env*
+data/
+private/
+*.sqlite3*
+*.log
+/ego/*.json
+/ego/*.csv
