@@ -20,7 +20,7 @@
 
 ## 浏览器联调
 
-仅在已准备独立测试档案的设备上进行。通过 `CNB_EGO_CLI` 指向能从标准输入接收脚本的命名实例入口。也可以使用自带的 `ego/instance.sh`，按脚本说明设置应用、数据目录和实例名。入口只连接已经运行的指定实例。测试里的 ExampleA、ExampleB 是虚构档案，在本地测试副本中替换两份映射后才能联调。
+仅在已准备独立测试档案的设备上进行。通过 `CNB_EGO_CLI` 指向能从标准输入接收脚本的命名实例入口。也可以使用自带的 `ego/instance.sh`，按[本机配置](开批指令.md#本机专用实例)设置应用、原数据目录和实例名。测试里的 ExampleA、ExampleB 是虚构档案，在本地测试副本中替换两份映射后才能联调。
 
 ```sh
 CNB_EGO_INTEGRATION=1 PYTHONPATH="$PWD/ego" \
@@ -40,7 +40,7 @@ CNB_EGO_INTEGRATION=1 PYTHONPATH="$PWD/ego" \
 
 新批按[开批指令](开批指令.md)确认品牌和目标范围。用 `index.py authorization` 查看程序规定的操作范围，无需指定运行目录或连接浏览器。真实启动由用户确认一次，`init --confirm-start` 保存本次授权。主控和品牌执行者使用同一份程序规则。
 
-核对品牌档案时也使用本接入层的命名实例入口 `ego/instance.sh`。通用的 `ego-browser nodejs` 会尝试连接或启动默认实例。命名入口先确认品牌档案实例已经运行，再连接；实例缺失会直接报错。
+核对品牌档案时也使用本接入层的命名实例入口 `ego/instance.sh`。通用的 `ego-browser nodejs` 会尝试连接或启动默认实例。普通预检、品牌执行者和回查进程只连接已有实例。显式的 `preflight --ensure-ego` 和已确认的正式调度可在应用关闭后重新打开原实例。
 
 开批前用 `ego/.venv/bin/python` 执行 `ego/index.py preflight --config <固定配置.json>`。它复用初始化的配置和历史表检查，只读核对已运行的 Ego 档案，分别返回授权范围、品牌资料和用时。邮箱状态只说明配置里是否有对应地址，邮箱访问状态标为待检查。确认后用同一份配置初始化新批次。历史表需保持更新。
 

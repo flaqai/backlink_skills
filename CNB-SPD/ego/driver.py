@@ -130,9 +130,8 @@ def coordinate(campaign, *, use_orca=False, cycles=None, tick_interval=0.4):
     if not campaign.config.get("simulation"):
         if not campaign.config.get("sources") and not campaign.ledger.list_sites(decision="candidate", limit=1):
             raise SetupError("缺少挖站来源 sources，也没有已导入的候选")
-        matches = verify_profiles(campaign.bindings, ego_cli=campaign.config.get("ego_cli", DEFAULT_EGO))
-        if not all(matches.get(b) for b in campaign.brands):
-            raise SetupError("Ego 档案不符，未启动调度")
+        if campaign.authorization["state"] != "confirmed":
+            raise SetupError("本次运行未确认启动，不恢复浏览器")
     workers = Workers(campaign) if use_orca else None
     children = {}
     command = shlex.join([sys.executable, "-B", str(HERE / "index.py"), "--run", str(run.path)])
@@ -143,6 +142,15 @@ def coordinate(campaign, *, use_orca=False, cycles=None, tick_interval=0.4):
     refill_at = time.monotonic() + refill_delay
     # The supervisor is a single owner. Nothing should spawn after stop.
     with run.lock("driver", blocking=False):
+        run.active()
+        if not campaign.config.get("simulation"):
+            report = {}
+            matches = verify_profiles(campaign.bindings, ego_cli=campaign.config.get("ego_cli", DEFAULT_EGO),
+                                      ensure=True, run=run, report=report)
+            run.active()
+            if not all(matches.get(b) for b in campaign.brands):
+                raise SetupError("Ego 档案不符，未启动调度")
+            write_json(run.local / "instance.json", report)
         try:
             children["checks"] = browser_process(campaign)
             if workers:

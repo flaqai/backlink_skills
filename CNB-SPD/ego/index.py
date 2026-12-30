@@ -8,7 +8,7 @@ import sys
 import time
 
 from authorization import EGO_FLOW, StartConfirmationRequired, authorization_summary, preflight_authorization
-from runtime import Run, read_json
+from runtime import Run, Stopped, read_json
 from brand import call_brand, serve_brand
 from driver import coordinate, scout_wait, serve_checks, stop, stop_status
 from ego import DEFAULT_EGO, EgoUnavailable, verify_profiles
@@ -25,6 +25,7 @@ def main():
     commands.add_parser("guide", help="原样输出本机 Ego 官方手册")
     preflight = commands.add_parser("preflight")
     preflight.add_argument("--config", required=True)
+    preflight.add_argument("--ensure-ego", action="store_true", help="仅启动或复用已配置的 Ego 实例并核对档案，不启动投递")
     init = commands.add_parser("init")
     init.add_argument("--config", required=True)
     init.add_argument("--confirm-start", action="store_true")
@@ -61,16 +62,21 @@ def main():
         brands = env.enabled_brands()
         assets = inspect_assets(config, brands)
         simulated = config.get("simulation", False)
+        if args.ensure_ego and args.run:
+            parser.error("浏览器预检不接受已有任务目录，不可用于恢复任务")
+        instance = {}
         matches = dict.fromkeys(brands, None)
         connection_error = None
         if not simulated:
             try:
-                matches = verify_profiles(config["ego"], ego_cli=config.get("ego_cli", DEFAULT_EGO))
+                matches = verify_profiles(config["ego"], ego_cli=config.get("ego_cli", DEFAULT_EGO),
+                                          ensure=args.ensure_ego, report=instance)
             except EgoUnavailable as exc:
                 connection_error = str(exc)
         return {
             **setup_summary(config, brands),
             "ok": simulated or all(matches.get(b) for b in brands), "simulation": simulated,
+            "ego_instance": instance,
             "ego_connection_error": connection_error,
             "excluded_root_domains": len(excluded),
             "history_coverage": "not_verified",
@@ -132,7 +138,7 @@ if __name__ == "__main__":
         print(json.dumps(result, ensure_ascii=False))
         if result.get("ok") is False or result.get("stopped_confirmed") is False:
             sys.exit(2)
-    except (SetupError, EgoUnavailable) as exc:
+    except (SetupError, EgoUnavailable, Stopped) as exc:
         print(json.dumps({"ok": False, "error": str(exc)}, ensure_ascii=False), file=sys.stderr)
         sys.exit(2)
     except Exception as exc:

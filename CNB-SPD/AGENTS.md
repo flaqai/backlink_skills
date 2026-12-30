@@ -2,6 +2,8 @@
 
 首次使用先看 [README](README.md)。安装和自检不会启动投递。在此目录处理外链投递，先读 `ego/开批指令.md`。除非用户指明基础程序，统一从本目录的 `./spd` 启动。预检看 Ego 的档案编号和名称。不要直接运行 `apps/marketing/spd` 建批，不去其他仓库找配置或借用 BitBrowser。缺少配置就说明缺哪项，不能切换浏览器。
 
+用户要求开批或恢复浏览器时，先按开批指令执行 `./spd preflight --config <本批配置> --ensure-ego`。只查状态时不加恢复选项。新会话不得根据默认实例只显示 Default 就重建品牌档案。浏览器启动不会恢复已停止任务。
+
 每个品牌独立使用自己的档案、目标网址、历史和回执。主控只调度和验收，新站交给挖站会话。程序分派和结站，代理按当前页面处理。用户要求停止时，调用本次运行的 stop 并检查 status。不要恢复以往已停的运行。
 
 涉及 CNB 基础程序时，先读取 [spd-skill](.agents/skills/spd-skill/SKILL.md) 和 [执行说明](apps/marketing/spd/AGENTS.md)，按对应操作读取参考文件。从本目录执行 `./spd harness check`，使用 uv 前设置 `export UV_PROJECT="$PWD/apps/marketing/spd"`。不得泄露品牌凭据或将运行数据放进版本库。

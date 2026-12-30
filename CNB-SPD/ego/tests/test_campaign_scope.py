@@ -192,6 +192,7 @@ def test_preflight_missing_instance_is_not_a_profile_mismatch(tmp_path):
     path = tmp_path / "cfg.json"
     path.write_text(json.dumps(settings))
     env = {k:v for k,v in os.environ.items() if not k.startswith("CNB_EGO_")}
+    env["HOME"] = str(tmp_path)
     result = subprocess.run([str(root/"spd"),"preflight","--config",str(path)],
                             env=env,text=True,capture_output=True)
     assert result.returncode == 2

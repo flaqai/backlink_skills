@@ -475,6 +475,8 @@ class Campaign:
             **setup_summary(self.config, self.brands),
             "progress": progress, "goal_met": all(p["remaining"] == 0 for p in progress.values()),
             "last_stage": read_json(stage) if stage.exists() else None,
+            "startup_instance": read_json(self.run.local / "instance.json")
+                                if (self.run.local / "instance.json").exists() else None,
             "stopped": self.run.stop_file.exists(), "current": self.run.current(), "batches": batches,
             "candidate_count": len(self.ledger.list_sites(decision="candidate", limit=1000000)),
             "authorization": self.authorization,

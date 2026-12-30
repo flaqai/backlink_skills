@@ -14,21 +14,30 @@ import threading
 import time
 from pathlib import Path
 
+from instance import EgoUnavailable, settings
 from runtime import HERE, read_json, write_json
 
 DEFAULT_EGO = Path(os.environ.get("CNB_EGO_CLI", HERE / "instance.sh")).expanduser()
 LOCAL_DEPS = Path.home() / ".local/share/cnb-ego/deps"
 
 
-class EgoUnavailable(RuntimeError):
-    """No reliable inventory was returned. Never expose the process output."""
-
-
-def verify_profiles(bindings, *, ego_cli=DEFAULT_EGO):
+def verify_profiles(bindings, *, ego_cli=DEFAULT_EGO, ensure=False, run=None, report=None):
+    if run:
+        run.active()
     if Path(ego_cli).resolve() == (HERE / "instance.sh").resolve():
-        missing = [k for k in ("CNB_EGO_APP", "CNB_EGO_DATA", "CNB_EGO_SERVER") if not os.environ.get(k)]
-        if missing:
-            raise EgoUnavailable("未配置命名实例 " + ", ".join(missing))
+        instance = settings()
+        if ensure:
+            action = instance.ensure(run)
+        elif instance.running():
+            action = "connected"
+        else:
+            raise EgoUnavailable("指定的 Ego 实例未运行，可用 preflight --ensure-ego 恢复")
+        if report is not None:
+            report.update(action=action, server=instance.server)
+    elif report is not None:
+        report.update(action="custom_cli")
+    if run:
+        run.active()
     prefix = "CNB_EGO_PROFILES="
     script = 'console.log("CNB_EGO_PROFILES="+JSON.stringify((await profiles()).map(({id,name})=>[id,name])));'
     try:
@@ -38,6 +47,8 @@ def verify_profiles(bindings, *, ego_cli=DEFAULT_EGO):
     except (OSError, UnicodeError):
         raise EgoUnavailable("Ego 入口无法运行，请检查安装和执行权限") from None
     lines = [line[len(prefix):] for line in result.stdout.splitlines() if line.startswith(prefix)]
+    if not lines and "complete the onboarding process" in result.stdout:
+        raise EgoUnavailable("Ego 已启动，但该数据目录尚未完成首次设置，未启动投递")
     if result.returncode or len(lines) != 1:
         raise EgoUnavailable("未取得 Ego 档案清单，请检查程序及已运行的命名实例")
     try:

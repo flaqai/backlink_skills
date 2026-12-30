@@ -10,3 +10,4 @@ private/
 *.log
 /ego/*.json
 /ego/*.csv
+instance.env
