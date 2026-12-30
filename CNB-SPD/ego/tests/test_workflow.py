@@ -47,6 +47,38 @@ def finish_round(campaign, *, receipt=False):
             campaign.ledger.transition_job(job["id"], actor="fixture", new_status="blocked", detail_patch={"fixture": True})
 
 
+@pytest.mark.parametrize("count", [4, 10])
+def test_multibrand_reuse_one_confirmed_directory(tmp_path, count):
+    names = [f"Brand{i}" for i in range(count)]
+    settings = {
+        "simulation": True,
+        "sites_per_brand": 1,
+        "ego": {b: {"profile_id": f"Test {b}", "profile_name": b} for b in names},
+        "cnb": {"brands": {
+            b: {"bitbrowser_seq": 101 + i,
+                "public": {"display_name": b, "home_url": f"https://brand-{i}.test/"}}
+            for i, b in enumerate(names)
+        }},
+    }
+    campaign = Campaign.initialize(Run(tmp_path / "multibrand"), settings)
+    campaign.add_candidates([candidate(f"directory-{i}") for i in range(count)], "fixture")
+    batch = campaign.tick()["batch"]
+    first = campaign.ledger.list_jobs(batch, round_num=1)
+    assert len(first) == len({j["domain"] for j in first}) == count
+    assert {j["brand"] for j in first} == set(names)
+
+    finish_round(campaign, receipt=True)
+    confirmed, = [j for j in campaign.ledger.list_jobs(batch) if j["native_receipt"]]
+    transition = campaign.tick()
+    assert transition["reuse"] == count - 1 and transition["reserve"] == 0
+    second = campaign.ledger.list_jobs(batch, round_num=2)
+    assert len(second) == count - 1
+    assert {j["brand"] for j in second} == set(names) - {confirmed["brand"]}
+    assert all(j["domain"] == confirmed["domain"] and
+               j["detail"]["receipt_job"] == confirmed["id"] for j in second)
+    assert campaign.status()["batches"][0]["confirmed"] == 1
+
+
 def test_two_rounds_and_next_cycle(tmp_path):
     c = Campaign.initialize(Run(tmp_path / "loop"), config())
     assert c.tick()["state"] == "waiting_candidates"
