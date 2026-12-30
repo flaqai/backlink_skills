@@ -5,6 +5,7 @@ from __future__ import annotations
 import time
 
 from provision import check_device
+import preview
 from ego import DEFAULT_EGO, connect_ego
 from modules.browser import BrandBrowserSession, call_uds_rpc, serve_uds_rpc
 from modules.config import SecretRedactor
@@ -30,6 +31,7 @@ class BrandGateway:
         self.context = context
         self.redactor = SecretRedactor.from_env(campaign.env)
         self.sessions = {}
+        self.preview = None
 
     def _session(self, batch):
         if batch not in self.sessions:
@@ -63,6 +65,8 @@ class BrandGateway:
     def dispatch_rpc(self, request):
         self.run.active()
         op = request.get("op")
+        if op == "approve_screenshot":
+            return preview.approve(self.campaign, self.brand, self.preview, request)
         if op == "poll_readbacks":
             return self._poll()
         if op not in OPS:
@@ -124,6 +128,8 @@ class BrandGateway:
                 return {"state": "waiting_candidates", "batch_id": batch}
             if result.get("job_id"):
                 job = self.campaign.ledger.get_job(result["job_id"])
+                if self.preview:
+                    result["product_preview"] = self.preview
                 evidence = job["detail"].get("free_evidence")
                 if evidence:
                     result["free_evidence"] = evidence
@@ -176,8 +182,11 @@ def serve_brand(campaign, brand):
     campaign.run.active()
     check_device(campaign.config)
     cli = campaign.config.get("ego_cli", DEFAULT_EGO)
-    with connect_ego(campaign.run, brand, campaign.bindings[brand], ego_cli=cli) as (context, _scope):
+    target = preview.capture_url(campaign, brand)
+    with connect_ego(campaign.run, brand, campaign.bindings[brand], ego_cli=cli, preview_url=target) as (context, _scope):
         gateway = BrandGateway(campaign, brand, context)
+        if target:
+            gateway.preview = preview.capture(campaign, brand, context, target)
         serve_uds_rpc(gateway, session_socket_path(brand, base=campaign.run.path))
 
 

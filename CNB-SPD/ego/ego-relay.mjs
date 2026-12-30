@@ -4,7 +4,9 @@ let task;
 async function checkSpace() {
   if (fs.existsSync(config.stop) && !config.cleanup) throw Error("run stopped");
   const spaces = await listTaskSpaces();
-  const found = spaces.find(s => s.name === config.name);
+  const matching = spaces.filter(s => s.name === config.name);
+  if (matching.length > 1) throw Error("ambiguous run space");
+  const found = matching[0];
   if (found && (found.ownership !== "agent" || found.profileId !== config.profile ||
       found.profileName !== config.profileName || (task && found.id !== task.spaceId))) {
     throw Error("brand, space, or ownership mismatch");
@@ -17,11 +19,15 @@ if (!profile || profile.name !== config.profileName) throw Error("brand profile 
 const existing = await checkSpace();
 if (config.cleanup) {
   if (existing) {
-    if (existing.id !== config.spaceId) throw Error("refusing to release a different space");
+    if (config.preserve || !config.spaceId || existing.id !== config.spaceId) throw Error("refusing to release a different space");
     task = await useTaskSpace(existing.id);
+    await checkSpace();
     if ((await task.tabs()).some(p => p.openedBy !== "agent")) throw Error("shared space");
     await task.finish({keep: []});
   }
+  if ((await listTaskSpaces()).some(s => s.name === config.name || s.id === config.spaceId))
+    throw Error("space release not confirmed");
+  console.log("CNB_SPACE_RELEASED");
 } else {
   // A crash can leave pages with unresolved receipts. Starting over is explicit.
   if (existing) throw Error("run space already exists");
@@ -82,6 +88,11 @@ async function relay() {
   }
 
   function checkNavigation(url) {
+    // Only the new brand session can request a single, exact public target preview.
+    if (config.preview && url === config.preview) {
+      delete config.preview;
+      return;
+    }
     const origin = new URL(url).origin;
     const origins = JSON.parse(fs.readFileSync(config.origins, "utf8"));
     if (!origins.includes(origin)) throw Error("navigation outside assigned origins");

@@ -90,17 +90,20 @@ def read_run_authorization(config):
 
 
 def apply_cnb_policies(brands):
-    overrides = {flag: action in ALLOWED_ACTIONS for flag, action in CNB_POLICY_ACTIONS.items()}
     for brand in brands.values():
         policy = brand.policies
+        overrides = {flag: action in ALLOWED_ACTIONS and
+                     (flag not in policy.model_fields_set or getattr(policy, flag))
+                     for flag, action in CNB_POLICY_ACTIONS.items()}
         overrides["verification_ui"] = False
         brand.policies = brand.policies.model_copy(update=overrides)
 
 
-def worker_authorization(authorization):
+def worker_authorization(authorization, policy=None):
     if authorization["state"] != "confirmed":
         return ""
-    allowed = "、".join(authorization["allowed"].values())
+    disabled = {act for flag, act in CNB_POLICY_ACTIONS.items() if policy and not getattr(policy, flag)}
+    allowed = "、".join(text for act, text in authorization["allowed"].items() if act not in disabled)
     host = "、".join(authorization["manual_only"].values())
     blocked = "、".join(authorization["blocked"].values())
     return (

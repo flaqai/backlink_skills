@@ -23,7 +23,7 @@ class EgoUnavailable(RuntimeError):
 
 
 def settings():
-    # Read only the three assignments. Never source a shell file.
+    # Never source a shell file or accept an executable override from it.
     values = {k: os.environ[k] for k in KEYS if os.environ.get(k)}
     selected = os.environ.get("CNB_EGO_INSTANCE_FILE")
     file = Path(selected).expanduser() if selected else local_dir() / "instance.env"
@@ -40,6 +40,8 @@ def settings():
                 if len(parts) != 1:
                     raise ValueError
                 key, _, value = parts[0].partition("=")
+                if key == "CNB_EGO_CLI":
+                    raise EgoUnavailable("请从 instance.env 移除 CNB_EGO_CLI。命名入口默认使用本项目 ego/instance.sh")
                 if key not in KEYS or key in values or not value:
                     raise ValueError
                 value = value.replace("${HOME}/", str(Path.home()) + "/").replace("$HOME/", str(Path.home()) + "/")

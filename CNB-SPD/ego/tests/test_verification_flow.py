@@ -11,6 +11,7 @@ from workflow import Campaign
 def setup_job(tmp_path, monkeypatch):
     monkeypatch.setattr("workflow.assert_public_host", lambda host, port: host.endswith(".test"))
     cfg = live_config(tmp_path)
+    cfg["cnb"]["brands"]["ExampleA"]["policies"]["allow_email_verification"] = True
     c = Campaign.initialize(Run(tmp_path / "run"), cfg, confirm_start=True)
     c.add_candidates([candidate("one", ["ExampleA"])], "fixture")
     batch = c.tick()["batch"]

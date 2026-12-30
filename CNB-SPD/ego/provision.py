@@ -15,6 +15,31 @@ from instance import EgoUnavailable, local_dir, prepare_device, settings
 from runtime import HERE, read_json, write_json
 
 ENTRY = HERE / "instance.sh"
+SCOUT_NAME = "SPD-Ego-Scout"
+SCOUT_KEY = "@scout"
+
+
+def all_profiles(config):
+    profiles = dict(config["ego"])
+    if config.get("scout_binding"):
+        profiles[SCOUT_KEY] = config["scout_binding"]
+    return profiles
+
+
+def _check_scout(row, brands):
+    if not row:
+        return
+    pid = row.get("profile_id")
+    if (not isinstance(pid, str) or not pid.strip() or pid.strip().lower() == "default"
+            or row.get("profile_name") != SCOUT_NAME
+            or any(v.get("profile_id") == pid for v in brands.values())):
+        raise EgoUnavailable("Scout 档案未确认或与品牌冲突，不使用默认档案或品牌档案")
+
+
+def _reserved(brands):
+    if any(v["profile_name"].strip().casefold() == SCOUT_NAME.casefold() for v in brands.values()):
+        raise EgoUnavailable("Scout 专用名称不能绑定给品牌")
+
 
 
 def fingerprint(target):
@@ -75,7 +100,12 @@ def _match_saved(brand, host, given, saved):
 
 def resolve_config(config):
     """Fill local ids only from a completed mapping. Do not write to the input file."""
-    if is_simulation(config) or not (local_dir() / "bindings.json").is_file():
+    if "scout_binding" in config or type(config.get("scout_browser", True)) is not bool:
+        raise EgoUnavailable("scout_browser 只能为布尔值，档案由本机登记")
+    if is_simulation(config):
+        return config
+    _reserved(config.get("ego", {}))
+    if not (local_dir() / "bindings.json").is_file():
         return config
     state = _registry(settings())
     mapping = dict(config.get("ego", {}))
@@ -85,23 +115,36 @@ def resolve_config(config):
             if not row.get("space_id"):
                 raise EgoUnavailable("本机初始化尚未完成，请重跑 setup-ego")
             mapping[name] = _binding(row)
+    scout = state.get("scout")
+    if scout and (scout.get("profile_id") or config.get("scout_browser", True)):
+        _check_scout(scout, {**state["brands"], **mapping})
+        if config.get("sources") and config.get("scout_browser", True):
+            config = {**config, "scout_binding": _binding(scout)}
     return {**config, "ego":mapping, "ego_device":state["device"]}
 
 
 def check_device(config):
     if not config.get("ego_device"):
+        if config.get("scout_binding"):
+            raise EgoUnavailable("缺少 Scout 实例绑定")
         return
     if (config.get("ego_cli") or os.environ.get("CNB_EGO_CLI")) and Path(
             config.get("ego_cli") or os.environ["CNB_EGO_CLI"]).resolve() != ENTRY.resolve():
         raise EgoUnavailable("本机登记的档案只使用内置命名实例入口")
     if config["ego_device"] != fingerprint(settings()):
         raise EgoUnavailable("本次任务绑定的 Ego 实例已变化")
+    if config.get("scout_binding"):
+        state = _registry(settings())
+        _check_scout(config["scout_binding"], {**state["brands"], **config["ego"]})
+        if state.get("scout") != config["scout_binding"]:
+            raise EgoUnavailable("Scout 档案绑定已变化")
 
 
 def _call(target, op, **args):
     if target != settings() or not target.running():
-        raise EgoUnavailable("专用实例已切换或关闭，未继续建档")
-    script = "const q=" + json.dumps({"op":op, **args}) + ";\n" + (HERE/"provision.mjs").read_text()
+        raise EgoUnavailable("专用实例已切换或关闭，已停止该操作")
+    module = "scout-read.mjs" if op == "scout_read" else "provision.mjs"
+    script = "const q=" + json.dumps({"op":op, **args}) + ";\n" + (HERE/module).read_text()
     try:
         ret = subprocess.run([str(ENTRY)], input=script, text=True, capture_output=True, timeout=20)
         if "complete the onboarding process" in ret.stdout + ret.stderr:
@@ -111,13 +154,13 @@ def _call(target, op, **args):
             raise ValueError
         reply = json.loads(output[0])
     except (OSError, ValueError, subprocess.SubprocessError):
-        raise EgoUnavailable("Ego 未确认操作。保留原登记，重跑时先核对是否已创建") from None
+        raise EgoUnavailable("Ego 未确认本次操作。保留原登记，不重复创建") from None
     if reply.get("error"):
         raise EgoUnavailable("档案或空间核对失败，不接管、不重建")
     return reply
 
 
-def _prepare(brands, given):
+def _prepare(brands, given, *, with_scout=False):
     target, action = prepare_device(allow_new=not given)
     state = _registry(target)
     snapshot = _call(target, "list")
@@ -150,6 +193,16 @@ def _prepare(brands, given):
                       or found[0]["profileId"] != pid or found[0]["profileName"] != label):
             raise EgoUnavailable("同名 Space 与品牌档案冲突")
         plan[name] = {"host":host, "profile_id":pid, "profile_name":label, "space":space}
+    _reserved(plan)
+    scout = state.get("scout")
+    _check_scout(scout, {**saved, **plan})
+    if with_scout:
+        matches = [p for p in inventory if p["name"].strip().casefold() == SCOUT_NAME.casefold()]
+        if scout:
+            if len(matches) != 1 or matches[0]["id"] != scout["profile_id"] or matches[0]["name"] != SCOUT_NAME:
+                raise EgoUnavailable("Scout 档案已变更，未重建")
+        elif matches or not snapshot.get("canCreate"):
+            raise EgoUnavailable("已有未登记的 Scout 同名档案或实例不支持建档，未接管")
     ids = [p["profile_id"] for p in plan.values() if p["profile_id"]]
     if len(set(ids)) != len(ids):
         raise EgoUnavailable("品牌不得共用档案")
@@ -180,7 +233,18 @@ def _prepare(brands, given):
             write_json(path, state)
         result[name] = {"profile":"created" if created else "reused", "space":space["action"],
                         "profile_id":row["profile_id"], "space_id":row["space_id"]}
-    return {"ok":True, "instance":action, "brands":result, "submission_started":False}
+    if with_scout and not scout:
+        state["scout"] = {"profile_name": SCOUT_NAME, "profile_id": None}
+        write_json(path, state)
+        pid = _call(target, "create", name=SCOUT_NAME)["id"]
+        row = {"profile_name":SCOUT_NAME, "profile_id":pid}
+        _check_scout(row, saved)
+        if pid in known:
+            raise EgoUnavailable("Scout 必须使用独立新档案")
+        state["scout"] = row
+        write_json(path, state)
+    return {"ok":True, "instance":action, "brands":result, "submission_started":False,
+            "scout": ("reused" if scout else "created") if with_scout else "not_requested"}
 
 
 def _named_for(label, brand):
@@ -188,7 +252,7 @@ def _named_for(label, brand):
                           label, flags=re.I | re.ASCII))
 
 
-def provision(config):
+def provision(config, *, with_scout=False):
     if config.get("simulation") is not False:
         raise EgoUnavailable("setup-ego 仅用于明确设置 simulation=false 的本机配置")
     if Path(config.get("ego_cli") or os.environ.get("CNB_EGO_CLI") or ENTRY).resolve() != ENTRY.resolve():
@@ -213,4 +277,4 @@ def provision(config):
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except BlockingIOError:
             raise EgoUnavailable("另一会话正在准备档案，未重复创建") from None
-        return _prepare(brands, given)
+        return _prepare(brands, given, with_scout=with_scout)

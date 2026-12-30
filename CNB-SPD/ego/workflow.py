@@ -13,6 +13,7 @@ from urllib.parse import urlsplit
 
 from authorization import apply_cnb_policies, confirm_authorization, is_simulation, read_run_authorization
 from runtime import read_json, write_json
+from preparation import merge_history, remember_history
 from modules.config import EnvConfig, SecretRedactor
 from modules.ledger import Ledger, POSITIVE_STATUSES
 from modules.orchestrator import schedule_public_checks, score_site_for_brand
@@ -114,6 +115,13 @@ def brand_readiness(cfg):
         ),
         "outreach_sender_configured": has_configured_email(secrets.feishu_sender_email, secrets.gmail_sender_email),
         "mailbox_access": "not_checked",
+        "logged_in_identity": "not_checked",
+        "login_email_configured": has_configured_email(secrets.login_email),
+        "registration_password_configured": bool(secrets.register_password or secrets.password_options),
+        "phone_configured": bool(secrets.phone),
+        "description_configured": bool(cfg.public.short_description.strip()),
+        "categories_configured": bool(cfg.public.categories),
+        "brand_policy": cfg.policies.model_dump(),
     }
 
 
@@ -200,6 +208,7 @@ class Campaign:
             raise SetupError("历史 CSV 含未启用品牌")
         histories = {b: set(csv_domains(path)) for b, path in histories.items()}
         excluded = {root_domain(d) for path in exclusions for d in csv_domains(path, ("domain", "url", "entry_url"))}
+        merge_history(config, histories, excluded)
         if config.get("new_only"):
             excluded.update(root_domain(d) for domains in histories.values() for d in domains)
         return env, histories, excluded
@@ -326,6 +335,8 @@ class Campaign:
             yield brand
 
     def _new_sites(self, quotas, used):
+        with closing(self.ledger.connect(readonly=True)) as db:
+            loads = Counter(dict(db.execute("SELECT brand, COUNT(*) FROM jobs GROUP BY brand")))
         for site in self.ledger.list_sites(decision="candidate", limit=1000000):
             domain = root_domain(site["domain"])
             if domain in used:
@@ -334,7 +345,8 @@ class Campaign:
                        if quotas.get(b, 0) > 0 and not self.ledger.has_history(b, site["domain"])]
             if not options:
                 continue
-            brand = min(options, key=lambda b: (-score_site_for_brand(site, self.brands[b]), -quotas[b], b))
+            brand = min(options, key=lambda b: (-score_site_for_brand(site, self.brands[b]), loads[b], -quotas[b], b))
+            loads[brand] += 1
             quotas[brand] -= 1
             used.add(domain)
             yield brand, site, {}
@@ -392,6 +404,7 @@ class Campaign:
             for brand, url in db.execute("SELECT DISTINCT brand, entry_url FROM jobs"):
                 parsed = urlsplit(url)
                 seen[brand].add(f"{parsed.scheme}://{parsed.netloc}")
+        remember_history(self.config, self.run, seen)
         for brand, origins in seen.items():
             write_json(self.run.local / f"origins-{brand}.json", sorted(origins))
 
@@ -457,9 +470,14 @@ class Campaign:
     def status(self):
         progress = self.progress()
         stage = self.run.local / "last-stage.json"
+        registry = self.run.local / "orca.json"
+        roles = read_json(registry)["roles"] if registry.exists() else {}
+        assigned, waiting = Counter(), Counter()
         batches = []
         for b in self.ledger.list_batches(limit=1000000):
             jobs = self.ledger.list_jobs(b["id"])
+            assigned.update(j["brand"] for j in jobs)
+            waiting.update(j["brand"] for j in jobs if j["status"] == "queued")
             batches.append({
                 "batch": b["id"], "phase": b["phase"],
                 "jobs": dict(Counter(j["status"] for j in jobs)),
@@ -473,6 +491,11 @@ class Campaign:
             })
         return {
             **setup_summary(self.config, self.brands),
+            "dispatch": {b: {"assigned": assigned[b], "queued": waiting[b],
+                  "preview": read_json(self.run.local/f"preview-{b}.json").get("state") if (self.run.local/f"preview-{b}.json").exists() else None,
+                  "worker": ("dispatch_ack" if roles.get("brand-"+b, {}).get("dispatch_id")
+                             else "requested" if "brand-"+b in roles else "no_dispatch")}
+                 for b in self.brands},
             "progress": progress, "goal_met": all(p["remaining"] == 0 for p in progress.values()),
             "last_stage": read_json(stage) if stage.exists() else None,
             "startup_instance": read_json(self.run.local / "instance.json")

@@ -10,8 +10,10 @@ import time
 
 from runtime import HERE, Stopped, owned_running, read_json, write_json
 from brand import call_brand
-from provision import check_device
-from ego import DEFAULT_EGO, verify_profiles
+from startup import reserve_profiles
+from provision import check_device, all_profiles
+import scout
+from ego import DEFAULT_EGO, verify_profiles, release_ego
 from modules.orchestrator import verify_public_links
 from workers import Workers
 from workflow import OPEN, SetupError
@@ -28,6 +30,42 @@ def stop_status(run):
         return {**read_json(path), "stopped_confirmed": False, "coordinator_pending": True}
 
 
+def stop_spaces(campaign, busy):
+    run = campaign.run
+    if campaign.config.get("simulation") or not (run.local/"scout-route.json").exists():
+        return []
+    pending = []
+    bindings = dict(campaign.bindings)
+    for i, _ in enumerate(campaign.config.get("sources", []), 1):
+        role = f"scout-{i}"
+        try:
+            with run.lock(role, blocking=False):
+                pass
+        except BlockingIOError:
+            pending.append(role)
+            continue
+        if campaign.config.get("scout_binding"):
+            bindings["@"+role] = campaign.config["scout_binding"]
+    for role,binding in bindings.items():
+        if not (run.local/f"space-{role}.json").exists():
+            continue
+        if busy:
+            pending.append(role)
+            continue
+        try:
+            check_device(campaign.config)
+            preserve = False
+            if role in campaign.brands:
+                with contextlib.closing(campaign.ledger.connect(readonly=True)) as db:
+                    preserve = bool(db.execute(
+                        "SELECT 1 FROM jobs WHERE brand=? AND (status='outcome_unknown' OR "
+                        "(status IN ('in_progress','retry') AND submit_attempts>0)) LIMIT 1", (role,)).fetchone())
+            release_ego(run,role,binding,ego_cli=campaign.config.get("ego_cli",DEFAULT_EGO),preserve=preserve)
+        except Exception:
+            pending.append(role)
+    return pending
+
+
 def stop(campaign, *, workers=None, from_driver=False):
     run = campaign.run
     run.mark_stopped()
@@ -38,7 +76,9 @@ def stop(campaign, *, workers=None, from_driver=False):
         agents = (workers or Workers(campaign)).stop() if (run.local / "orca.json").exists() else []
         # A pre-upgrade job might still be external. Never poll or restart it.
         legacy_pending = (run.local / "desktop-pending.json").exists()
-        result = {"stopped_confirmed": not (processes or agents or legacy_pending),
+        spaces = stop_spaces(campaign, processes or agents)
+        result = {"stopped_confirmed": not (processes or agents or legacy_pending or spaces),
+                  "space_pending":spaces,
                   "browser_pending": processes, "orca_pending": agents, "legacy_pending": legacy_pending}
         write_json(prior, result)
     if not from_driver:
@@ -142,16 +182,18 @@ def coordinate(campaign, *, use_orca=False, cycles=None, tick_interval=0.4):
     refill_delay = 60
     refill_at = time.monotonic() + refill_delay
     # The supervisor is a single owner. Nothing should spawn after stop.
-    with run.lock("driver", blocking=False):
+    with run.lock("driver", blocking=False), reserve_profiles(campaign):
         run.active()
         if not campaign.config.get("simulation"):
             check_device(campaign.config)
             report = {}
-            matches = verify_profiles(campaign.bindings, ego_cli=campaign.config.get("ego_cli", DEFAULT_EGO),
+            requested = all_profiles(campaign.config)
+            matches = verify_profiles(requested, ego_cli=campaign.config.get("ego_cli", DEFAULT_EGO),
                                       ensure=True, run=run, report=report)
             run.active()
-            if not all(matches.get(b) for b in campaign.brands):
+            if not all(matches.get(b) for b in requested):
                 raise SetupError("Ego 档案不符，未启动调度")
+            scout.publish_route(campaign,matches)
             write_json(run.local / "instance.json", report)
         try:
             children["checks"] = browser_process(campaign)

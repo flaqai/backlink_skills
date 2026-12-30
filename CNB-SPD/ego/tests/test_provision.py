@@ -183,3 +183,31 @@ def test_no_launch_with_redirected_macos_home(device, monkeypatch):
     monkeypatch.setattr(instance.subprocess, "run", lambda *a, **kw: pytest.fail("unexpected launch"))
     with pytest.raises(EgoUnavailable, match="钥匙串"):
         Instance(local_dir(), local_dir(), "test").launch()
+
+
+def test_scout_is_optional_private_and_reused(device):
+    cfg = dict(config("Alpha","Beta"),sources=[{"brief":"public"}])
+    provision.provision(cfg)
+    assert "scout_binding" not in resolve_config(cfg)
+    assert provision.provision(cfg,with_scout=True)["scout"]=="created"
+    assert provision.provision(cfg,with_scout=True)["scout"]=="reused"
+    assert len(device["profiles"])==4 and len(device["spaces"])==2
+    resolved = resolve_config(cfg)
+    assert resolved["scout_binding"]["profile_id"]=="Profile 3"
+    check_device(resolved)
+    assert "scout_binding" not in resolve_config(dict(cfg,scout_browser=False))
+    resolved["scout_binding"]["profile_id"]="Profile 1"
+    with pytest.raises(EgoUnavailable):
+        check_device(resolved)
+    with pytest.raises(EgoUnavailable):
+        resolve_config(dict(cfg,scout_binding={"profile_id":"Default"}))
+    device["profiles"].pop()
+    with pytest.raises(EgoUnavailable):
+        provision.provision(cfg,with_scout=True)
+
+
+def test_do_not_adopt_unregistered_scout(device):
+    device["profiles"].append({"name":"SPD-Ego-Scout","id":"Profile 8"})
+    with pytest.raises(EgoUnavailable):
+        provision.provision(config("Alpha"),with_scout=True)
+    assert len(device["profiles"])==2 and not device["spaces"]

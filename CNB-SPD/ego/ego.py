@@ -95,11 +95,13 @@ def _source(config):
 
 
 @contextlib.contextmanager
-def connect_ego(run, brand, binding, *, ego_cli=DEFAULT_EGO):
+def connect_ego(run, brand, binding, *, ego_cli=DEFAULT_EGO, preview_url=None):
     from playwright.sync_api import sync_playwright
 
     run.active()
     config = _config(run, brand, binding)
+    if preview_url:
+        config["preview"] = preview_url
     if not Path(config["origins"]).exists():
         write_json(Path(config["origins"]), [])
     serve = _load_websockets()
@@ -137,6 +139,10 @@ def connect_ego(run, brand, binding, *, ego_cli=DEFAULT_EGO):
         config["relay"] = f"ws://127.0.0.1:{port}/ego-{key}"
         thread = threading.Thread(target=server.serve_forever, daemon=True)
         thread.start()
+        run.active()
+        marker = run.local / f"space-{brand}.json"
+        if not marker.exists():
+            write_json(marker, {"pending": True})
         script = subprocess.Popen(
             [str(ego_cli)], stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=errors, text=True,
         )
@@ -176,17 +182,18 @@ def connect_ego(run, brand, binding, *, ego_cli=DEFAULT_EGO):
                     script.wait()
 
 
-def release_ego(run, brand, binding, *, ego_cli=DEFAULT_EGO):
+def release_ego(run, brand, binding, *, ego_cli=DEFAULT_EGO, preserve=False):
     # Used on successful fixture teardown, or when the caller explicitly releases this run's tabs.
     if not (run.local / f"space-{brand}.json").is_file():
         return
     scope = read_json(run.local / f"space-{brand}.json")
-    if scope["profileId"] != binding["profile_id"]:
-        raise RuntimeError("refusing to release a different profile")
     conf = _config(run, brand, binding)
+    if (not scope.get("spaceId") or scope.get("name") != conf["name"]
+            or scope.get("profileId") != binding["profile_id"]):
+        raise RuntimeError("refusing to release a different profile")
     conf["cleanup"] = True
-    conf["name"] = scope["name"]
+    conf["preserve"] = preserve
     conf["spaceId"] = scope["spaceId"]
     result = subprocess.run([str(ego_cli)], input=_source(conf), capture_output=True, text=True, timeout=20)
-    if result.returncode:
+    if result.returncode or "CNB_SPACE_RELEASED" not in result.stdout.splitlines():
         raise RuntimeError("Ego did not confirm cleanup of the owned task space")

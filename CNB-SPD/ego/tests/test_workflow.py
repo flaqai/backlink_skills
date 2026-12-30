@@ -229,6 +229,8 @@ def live_config(tmp_path):
 
 def test_live_start_checks_confirmation_and_reports_the_program_policy(tmp_path):
     settings = live_config(tmp_path)
+    for row in settings["cnb"]["brands"].values():
+        row["policies"] = {"verification_ui": True}  # inherit batch defaults
     run = Run(tmp_path / "live")
     entry = Path(__file__).resolve().parents[1] / "index.py"
     command = [sys.executable, "-B", str(entry)]
@@ -290,7 +292,9 @@ def test_live_start_checks_confirmation_and_reports_the_program_policy(tmp_path)
 
 
 def test_worker_receives_the_confirmed_policy(tmp_path, monkeypatch):
-    campaign = Campaign.initialize(Run(tmp_path / "worker"), live_config(tmp_path), confirm_start=True)
+    settings = live_config(tmp_path)
+    settings["cnb"]["brands"]["ExampleA"].pop("policies")
+    campaign = Campaign.initialize(Run(tmp_path / "worker"), settings, confirm_start=True)
     workers = Workers(campaign)
     briefs = {}
     monkeypatch.setattr(workers, "start", briefs.__setitem__)
