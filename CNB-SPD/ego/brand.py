@@ -9,8 +9,7 @@ from modules.browser import BrandBrowserSession, call_uds_rpc, serve_uds_rpc
 from modules.config import SecretRedactor
 from modules.ledger import AGENT_REPORTABLE_STATUSES, POSITIVE_STATUSES
 from modules.paths import session_socket_path
-from workflow import OPEN
-from verification_flow import next_review, review
+from workflow import HUMAN_CHECK, OPEN
 
 OPS = {
     "ping", "site_open", "site_navigate", "check_duplicates", "form_inspect",
@@ -30,7 +29,6 @@ class BrandGateway:
         self.context = context
         self.redactor = SecretRedactor.from_env(campaign.env)
         self.sessions = {}
-        self.deferred = {}
 
     def _session(self, batch):
         if batch not in self.sessions:
@@ -88,15 +86,11 @@ class BrandGateway:
         if op == "site_open":
             if request.get("job_id") or request.get("entry_url"):
                 raise ValueError("自动领站只接受当前队列的下一项")
-            if self.campaign.review:
-                queued = next_review(self.campaign.ledger, batch, self.brand)
-                if queued:
-                    jid = queued["id"]
-                    result = review(session, queued, self.deferred.get(jid), self.run,
-                                    simulation=bool(self.campaign.config.get("simulation")))
-                    if result["state"] != "verification_queued":
-                        self.deferred.pop(jid, None)
-                    return result
+            # Older runs and interrupted pre-submit checks may still have a
+            # verification row. Close the record without opening another page.
+            pending = self.campaign.ledger.list_jobs(batch, brand=self.brand, status="verification")
+            if pending:
+                return self._verification_stop(session, pending[0]["id"], pending=True)
             if session.current_job:
                 current = self.campaign.ledger.get_job(session.current_job["id"])
                 if current["status"] == "outcome_unknown":
@@ -125,33 +119,47 @@ class BrandGateway:
                     result["free_evidence"] = evidence
                     result["free_evidence_requires_current_form_check"] = True
             return result
-        if op == "site_finish" and request.get("status") == "verification" and self.campaign.review:
-            return self._defer(session, request["job_id"])
+        if op == "site_finish" and request.get("status") == "verification":
+            return self._verification_stop(session, request["job_id"])
         if op == "site_finish":
             job = self.campaign.ledger.get_job(request["job_id"])
             if job["status"] in OPEN:
                 if request.get("status") not in AGENT_REPORTABLE_STATUSES or request["status"] in OPEN or not request.get("reason"):
                     raise ValueError("未完成的站需要一个明确结论和原因")
         result = session.dispatch_rpc(request)
-        if op == "form_submit" and not request.get("dry_run") and result.get("status") == "verification" and self.campaign.review:
-            return self._defer(session, request["job_id"])
+        if not request.get("dry_run") and (
+            (op == "form_submit" and result.get("status") == "verification")
+            or (op == "auth_submit" and result.get("state") == "verification_required" and result.get("captcha_visible"))
+        ):
+            return self._verification_stop(session, request["job_id"])
         if op == "form_submit" and not request.get("dry_run") and result.get("status") in POSITIVE_STATUSES | {"outcome_unknown"}:
             self.run.active()
             result["finished"] = session.dispatch_rpc({"op": "site_finish", "job_id": request["job_id"]})
         return result
 
-    def _defer(self, session, jid):
+    def _verification_stop(self, session, jid, *, pending=False):
         self.run.active()
-        job = self.campaign.ledger.get_job(jid)
-        if (job["brand"] != self.brand or job["batch_id"] != session.batch_id or job["native_receipt"]
-                or job["submit_attempts"] or job["status"] not in {"in_progress", "verification"}):
-            raise ValueError("只允许将当前品牌尚未提交的原任务加入验证队列")
-        if job["detail"].get("verification_cleared"):
-            return session.site_finish(jid, status="blocked", reason="原页复核后再次要求验证")
-        page = session.page
-        session.site_finish(jid, status="verification", reason="本轮普通站完成后在原页复核")
-        self.deferred[jid] = page
-        return {"state": "verification_queued", "status": "verification", "job_id": jid, "submitted": False}
+        ledger = self.campaign.ledger
+        job = ledger.get_job(jid)
+        if (job["brand"] != self.brand or job["batch_id"] != session.batch_id
+                or job["native_receipt"] or job["status"] not in {"in_progress", "verification"}):
+            raise ValueError("验证记录不属于当前未完成的品牌任务")
+        active = (session.current_job or {}).get("id") == jid
+        if not active and not (pending and job["status"] == "verification"):
+            raise ValueError("验证任务与当前页面不符")
+        if job["submit_attempts"]:
+            ledger.transition_job(jid, actor=session.owner, new_status="outcome_unknown",
+                                  detail_patch={"reason": "已尝试投稿，只查回执"})
+            if active:
+                session.site_finish(jid)
+            return {"job_id": jid, "status": "outcome_unknown", "finished": True}
+        reason = HUMAN_CHECK
+        if active:
+            session._retained_pages.discard(id(session.page))
+            session.site_finish(jid, status="blocked", reason=reason)
+        else:
+            ledger.transition_job(jid, actor=session.owner, new_status="blocked", detail_patch={"reason": reason})
+        return {"job_id": jid, "status": "blocked", "reason": reason, "submitted": False, "finished": True}
 
 
 def serve_brand(campaign, brand):

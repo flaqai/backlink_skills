@@ -2,7 +2,6 @@
 import pytest
 
 import driver
-import verification_flow as vf
 from runtime import Run, read_json, write_json
 from test_workflow import candidate, config
 from workflow import Campaign
@@ -41,14 +40,11 @@ def test_stop_rechecks_late_workers(tmp_path, monkeypatch):
     assert late["browser_pending"] and not late["stopped_confirmed"]
 
 
-def test_missing_stop_confirmation_when_desktop_inflight(tmp_path, monkeypatch):
-    c = Campaign.initialize(Run(tmp_path / "desktop"), config())
+def test_stop_flags_a_pre_upgrade_marker_without_launching_tools(tmp_path):
+    c = Campaign.initialize(Run(tmp_path / "legacy"), config())
     write_json(c.run.local / "desktop-pending.json", {"job_id": "sim"})
-    monkeypatch.setattr(vf, "resolve_skydive_bin", lambda: None)
-    monkeypatch.setattr(vf, "skydive_status", lambda _: {"state": "busy"})
-    assert not driver.stop(c)["stopped_confirmed"]
-    monkeypatch.setattr(vf, "skydive_status", lambda _: {"state": "idle"})
-    assert driver.stop(c)["stopped_confirmed"]
+    result = driver.stop(c)
+    assert result["legacy_pending"] and not result["stopped_confirmed"]
 
 
 def test_workers_do_not_loop_on_a_repeated_cursor(tmp_path):
@@ -107,22 +103,3 @@ def test_stop_before_browser_start(tmp_path):
     with pytest.raises(Stopped):
         driver.browser_process(c, "ExampleA")
     assert not list(c.run.local.glob("browser-*.json"))
-
-
-def test_shadow_desktop_timeout_keeps_pending_marker(tmp_path, monkeypatch):
-    from test_verification_flow import setup_job
-    c, engine, _, _, _ = setup_job(tmp_path, monkeypatch)
-    monkeypatch.setattr(vf, "resolve_skydive_bin", lambda: None)
-    busy = False
-    monkeypatch.setattr(vf, "skydive_status", lambda _: {"state": "busy" if busy else "idle", "screen_access": True})
-    def simulated_timeout(*args, **kwargs):
-        nonlocal busy
-        busy = True
-        raise TimeoutError()
-    monkeypatch.setattr(vf, "run_skydive_task", simulated_timeout)
-    engine.dispatch_rpc({"op": "site_open"})
-    out = engine.dispatch_rpc({"op": "site_open"})
-    assert out["state"] == "review_unresolved"
-    assert driver.stop(c)["desktop_pending"]
-    busy = False
-    assert driver.stop(c)["stopped_confirmed"]

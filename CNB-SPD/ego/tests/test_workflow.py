@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from authorization import EGO_FLOW, VERIFICATION_GOAL, StartConfirmationRequired
+from authorization import EGO_FLOW, StartConfirmationRequired
 from driver import stop
 from runtime import Run, Stopped, read_json, write_json
 from workers import Workers
@@ -219,7 +219,6 @@ def test_live_start_checks_confirmation_and_reports_the_program_policy(tmp_path)
             sys.executable, "-B", "-c",
             "import index, json\n"
             "index.verify_profiles = lambda ego, **kwargs: dict.fromkeys(ego, True)\n"
-            "index.tools_status = lambda: {}\n"
             "print(json.dumps(index.main()))",
             "preflight", "--config", str(path),
         ],
@@ -227,6 +226,7 @@ def test_live_start_checks_confirmation_and_reports_the_program_policy(tmp_path)
     )
     preview = json.loads(preflight.stdout)
     assert preview["ok"] and preview["authorization"] == policy
+    assert preview["verification_mode"] == "none" and "verification_tools" not in preview
     assert preview["brands"]["ExampleA"]["contact_email_configured"]
     assert "fixture-contact@" not in preflight.stdout
 
@@ -253,7 +253,7 @@ def test_live_start_checks_confirmation_and_reports_the_program_policy(tmp_path)
         "allow_register": True,
         "allow_email_verification": True,
         "allow_email_outreach": True,
-        "verification_ui": True,
+        "verification_ui": False,
     }
 
 
@@ -264,20 +264,18 @@ def test_worker_receives_the_confirmed_policy(tmp_path, monkeypatch):
     monkeypatch.setattr(workers, "start", briefs.__setitem__)
     workers.brand("ExampleA", "fixture")
     brief = briefs["brand-ExampleA"]
-    assert brief.count(VERIFICATION_GOAL) == brief.count(EGO_FLOW) == 1
+    assert brief.count(EGO_FLOW) == 1
     assert "Ego 手册" in brief
-    assert "只读" not in campaign.authorization["allowed"]["verification_review"]
+    assert "verification_review" not in campaign.authorization["allowed"]
     for group in ("allowed", "manual_only", "blocked"):
         assert all(rule in brief for rule in campaign.authorization[group].values())
 
 
 def test_project_goal_separate_from_vendor_guide(monkeypatch):
     main = runpy.run_path(str(Path(__file__).resolve().parents[1] / "index.py"))["main"]
-    monkeypatch.setitem(main.__globals__, "tools_status", lambda: {})
     monkeypatch.setattr(sys, "argv", ["index.py", "verification"])
     result = main()
-    assert result["project_goal"] == VERIFICATION_GOAL and result["guide"] == EGO_FLOW
-    assert "尚未实现自动解题" in result["current_capability"]
+    assert result == {"verification_mode": "none", "guide": EGO_FLOW}
     calls = []
     monkeypatch.setattr(sys, "argv", ["index.py", "guide"])
     monkeypatch.setattr(subprocess, "run", lambda cmd, **kw: calls.append((cmd, kw)))

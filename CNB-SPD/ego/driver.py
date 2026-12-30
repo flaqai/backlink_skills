@@ -12,7 +12,6 @@ from runtime import HERE, Stopped, owned_running, read_json, write_json
 from brand import call_brand
 from modules.orchestrator import verify_public_links
 from workers import Workers
-from verification_flow import desktop_pending
 from workflow import OPEN
 
 
@@ -35,9 +34,10 @@ def stop(campaign, *, workers=None, from_driver=False):
         # A previous result cannot account for a late startup acknowledgement.
         processes = run.stop_browsers()
         agents = (workers or Workers(campaign)).stop() if (run.local / "orca.json").exists() else []
-        desktop = desktop_pending(run)
-        result = {"stopped_confirmed": not (processes or agents or desktop),
-                  "browser_pending": processes, "orca_pending": agents, "desktop_pending": desktop}
+        # A pre-upgrade job might still be external. Never poll or restart it.
+        legacy_pending = (run.local / "desktop-pending.json").exists()
+        result = {"stopped_confirmed": not (processes or agents or legacy_pending),
+                  "browser_pending": processes, "orca_pending": agents, "legacy_pending": legacy_pending}
         write_json(prior, result)
     if not from_driver:
         deadline = time.monotonic() + 4

@@ -17,6 +17,7 @@ from modules.orchestrator import schedule_public_checks, score_site_for_brand
 from modules.paths import validate_safe_id
 from modules.recon import assert_public_host, clean_url, root_domain
 
+HUMAN_CHECK = "需要人机验证，未提交"
 OPEN = {"queued", "in_progress", "retry", "verification"}
 
 
@@ -34,7 +35,7 @@ def brand_readiness(cfg):
     return {
         "registration_email_available": has_configured_email(secrets.login_email, secrets.business_email),
         "registration_authorized": cfg.policies.allow_register,
-        "verification_review_enabled": cfg.policies.verification_ui,
+        "verification_review_enabled": False,
         "contact_email_configured": has_configured_email(
             secrets.public_contact_email, secrets.general_contact_email, secrets.business_email,
         ),
@@ -50,9 +51,8 @@ class Campaign:
         self.authorization = read_run_authorization(self.config)
         self.env = EnvConfig.model_validate(self.config["cnb"])
         self.brands = self.env.enabled_brands()
-        self.review = "verification_review" in self.authorization.get("allowed", {})
         if self.authorization["state"] == "confirmed":
-            apply_cnb_policies(self.brands, review=self.review)
+            apply_cnb_policies(self.brands)
         self.bindings = self.config["ego"]
         self.width = self.config.get("sites_per_brand", 2)
         self.ledger = Ledger(self.env.global_.paths.db_file, base=run.path, redactor=SecretRedactor.from_env(self.env))
@@ -266,8 +266,8 @@ class Campaign:
         if batch_id not in known:
             self.ledger.create_batch(
                 batch_id, brands=list(self.brands), target=2 * self.width,
-                verification_mode="deferred_av_then_skydive" if self.review else "none",
-                verification_ui_frozen=self.review,
+                verification_mode="none",
+                verification_ui_frozen=False,
                 authorized=True, config={"target_mode": "per_brand", "mode": "continuous_ego"},
             )
         self._insert(batch_id, round_no, picks)
@@ -291,10 +291,7 @@ class Campaign:
                 batch = self.ledger.get_batch(batch_id)
                 jobs = self.ledger.list_jobs(batch_id)
                 if any(j["status"] in OPEN for j in jobs):
-                    waiting = any(j["status"] == "verification" for j in jobs)
-                    ordinary = any(j["status"] in {"queued", "in_progress", "retry"} for j in jobs)
-                    return {"state": batch["phase"], "batch": batch_id,
-                            "stage": "verification" if waiting and not ordinary else "ordinary"}
+                    return {"state": batch["phase"], "batch": batch_id, "stage": "ordinary"}
                 if batch["phase"] == "round1":
                     quotas = dict.fromkeys(self.brands, self.width)
                     reused = list(self._reuse_sites(jobs, quotas))
@@ -330,7 +327,7 @@ class Campaign:
                 "verification_unresolved": [
                     {"job_id": j["id"], "brand": j["brand"], "domain": j["domain"],
                      "reason": j["detail"].get("reason", "")}
-                    for j in jobs if j["detail"].get("verification_unresolved")
+                    for j in jobs if j["detail"].get("verification_unresolved") or j["detail"].get("reason") == HUMAN_CHECK
                 ],
             })
         return {

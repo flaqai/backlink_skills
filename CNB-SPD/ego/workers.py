@@ -7,7 +7,7 @@ import subprocess
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-from authorization import EGO_FLOW, VERIFICATION_GOAL, worker_authorization
+from authorization import EGO_FLOW, worker_authorization
 from runtime import CNB, HERE, read_json, write_json
 
 
@@ -163,14 +163,13 @@ class Workers:
         if self.campaign.config.get("simulation"):
             raise ValueError("模拟执行者只能使用本地测试执行器")
         authorization = worker_authorization(self.campaign.authorization)
-        verification = VERIFICATION_GOAL + EGO_FLOW if self.campaign.review else ""
         self.start(
             f"brand-{brand}",
             f"你是唯一 {brand} 执行工人。只用 {command} call --brand {brand} --request JSON "
             f"调用 CNB＋Ego 普通操作。{authorization}用 site_open 不传站号自动领站，等候可加 --wait 45。"
             "确认本品牌查重、免费和目标页后填表；用 CNB 批量提交与回执入口。结站后立即领下一项，"
             "领站返回的 free_evidence 是核验线索；看到免费条件待核实时，先核对线索是否适用当前表单。"
-            f"{verification}若操作已返回 finished 或 verification_queued，直接领下一项。"
+            f"{EGO_FLOW}若操作已返回 finished，直接领下一项。"
             "不请主控逐站派单。无法确认是否发送的项只读，由程序另外回查。"
             f"用户停止后结束，不另起浏览器或会话。仅使用当前接入层开放的操作，参数查阅 {CNB / 'references/session.md'}。",
         )

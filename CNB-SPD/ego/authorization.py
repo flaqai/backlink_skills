@@ -3,16 +3,11 @@
 PROFILE = "free-directory-v2"
 PREVIOUS = "free-directory-v1"
 
-VERIFICATION_GOAL = (
-    "本机项目要求自动处理授权范围内的验证，并在验证解除后续办原任务。"
-    "工具缺少能力时如实报告，不能据此推断用户未授权。"
+EGO_FLOW = (
+    "普通登录、注册和邮箱验证按本批授权办理。遇到人机验证时，确认尚未投稿的站点"
+    "用 site_finish 标记 verification，记为未提交并继续其他可执行任务。结果不明只查回执。"
 )
 
-EGO_FLOW = (
-    "待核实的组件用 site_finish 标记 verification，保留原页并继续 site_open。"
-    "本轮各品牌普通站结束后集中复核。返回 verification_cleared 时回读原表单，核实未投后再继续。"
-    "区分页面自行放行、工具实际处理、用户完成与未解决。单独核对站方收件回执。"
-)
 
 ALLOWED_ACTIONS = {
     "free_submission": "提交符合本批范围的免费目录表单",
@@ -24,7 +19,6 @@ ALLOWED_ACTIONS = {
     "official_outreach": "用品牌指定渠道撰写和发送本批必要的站方邮件",
     "directory_like": "用对应品牌账号在本批目录站内按需点赞",
     "directory_comment": "用对应品牌账号在本批目录站内发表相关评论",
-    "verification_review": "保留原页并复核验证状态",
 }
 
 HOST_REQUIREMENTS = {
@@ -91,18 +85,15 @@ def read_run_authorization(config):
     if saved["profile"] == PREVIOUS:
         old = authorization_summary(state)
         old["profile"] = PREVIOUS
-        del old["allowed"]["verification_review"]
         return old
     return authorization_summary(state)
 
 
-def apply_cnb_policies(brands, *, review=True):
+def apply_cnb_policies(brands):
     overrides = {flag: action in ALLOWED_ACTIONS for flag, action in CNB_POLICY_ACTIONS.items()}
     for brand in brands.values():
         policy = brand.policies
-        overrides["verification_ui"] = review and (
-            "verification_ui" not in policy.model_fields_set or policy.verification_ui
-        )
+        overrides["verification_ui"] = False
         brand.policies = brand.policies.model_copy(update=overrides)
 
 

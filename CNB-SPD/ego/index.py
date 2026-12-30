@@ -7,8 +7,7 @@ import subprocess
 import sys
 import time
 
-from authorization import EGO_FLOW, VERIFICATION_GOAL, StartConfirmationRequired, authorization_summary, preflight_authorization
-from verification_flow import tools_status
+from authorization import EGO_FLOW, StartConfirmationRequired, authorization_summary, preflight_authorization
 from runtime import Run, read_json
 from brand import call_brand, serve_brand
 from driver import coordinate, scout_wait, serve_checks, stop, stop_status
@@ -22,7 +21,7 @@ def main():
     parser.add_argument("--run", help="本次运行的独立目录")
     commands = parser.add_subparsers(dest="op", required=True)
     commands.add_parser("authorization", help="查看真实启动需一次确认的固定授权范围")
-    commands.add_parser("verification", help="查看本项目的验证交接指引和工具可用性")
+    commands.add_parser("verification", help="查看当前人机验证处理方式")
     commands.add_parser("guide", help="原样输出本机 Ego 官方手册")
     preflight = commands.add_parser("preflight")
     preflight.add_argument("--config", required=True)
@@ -52,8 +51,7 @@ def main():
         subprocess.run(["ego-browser", "skill"], check=True, timeout=10)
         return None
     if args.op == "verification":
-        return {"project_goal": VERIFICATION_GOAL, "guide": EGO_FLOW, "tools": tools_status(),
-                "current_capability": "当前接入层可复核原页和恢复表单，尚未实现自动解题。"}
+        return {"verification_mode": "none", "guide": EGO_FLOW}
     if args.op == "authorization":
         return authorization_summary("pending_confirmation")
     if args.op == "preflight":
@@ -63,7 +61,7 @@ def main():
         matches = verify_profiles(config["ego"], ego_cli=config.get("ego_cli", DEFAULT_EGO))
         return {
             "ok": all(matches.values()),
-            "verification_tools": tools_status(),
+            "verification_mode": "none",
             "authorization": preflight_authorization(config),
             "brands": {
                 brand: {"ego_profile_matches": matches[brand],

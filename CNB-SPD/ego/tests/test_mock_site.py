@@ -33,8 +33,6 @@ def test_cnb_submit_and_readback_on_ego(tmp_path, monkeypatch, scenario):
     delayed = scenario == "readback"
     run = Run(tmp_path / "actual-ego")
     settings = config()
-    if scenario == "review":
-        settings["cnb"]["brands"]["ExampleA"]["policies"] = {"verification_ui": True}
     c = Campaign.initialize(run, settings)
     brand = "ExampleA"
     requests = []
@@ -120,14 +118,10 @@ def test_cnb_submit_and_readback_on_ego(tmp_path, monkeypatch, scenario):
             engine = BrandGateway(c, brand, ctx)
             if scenario == "review":
                 jid = engine.dispatch_rpc({"op": "site_open"})["job_id"]
-                page = engine._session(first_batch).page
-                engine.dispatch_rpc({"op": "site_finish", "status": "verification", "job_id": jid})
-                saved = c.ledger.get_job(jid)["handover"]
-                assert not [k for k in ("target_id", "time_origin", "url_hash", "window_id") if not saved.get(k)]
-                out = engine.dispatch_rpc({"op": "site_open"})
-                assert out["state"] == "verification_cleared", out
-                assert engine._session(first_batch).page is page
-                assert engine.dispatch_rpc({"op": "form_inspect", "job_id": jid})["controls"]
+                out = engine.dispatch_rpc({"op": "site_finish", "status": "verification", "job_id": jid})
+                assert out["status"] == "blocked" and not out["submitted"]
+                assert c.ledger.get_job(jid)["submit_attempts"] == 0
+                assert c.tick()["state"] == "round2"
                 assert not requests
                 return
             if scenario == "stop-before-submit":
