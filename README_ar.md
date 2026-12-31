@@ -37,17 +37,11 @@
 
 ## الاستخدام
 
-انسخ `submit-product-directories-v2-quality/` إلى مجلد Skills للوكيل أو أشر إلى المجلد مباشرة.
-
-```text
-استخدم $submit-product-directories-v2-quality لمراجعة عناوين الأدلة وإعداد حملة
-إرسال للمنتج. افحص الأهلية والتحقق أولًا. لا تنشر أو تنشئ حسابًا أو توافق
-على اتفاقيات أو تدفع دون تفويض. احفظ سجلًا قابلًا للتدقيق وقائمة تحقق يدوية واحدة.
-```
+[CNB + Ego](CNB-SPD/README.md) · [AGENTS.md](CNB-SPD/AGENTS.md) · [launch](CNB-SPD/ego/开批指令.md)
 
 ```bash
-python3 submit-product-directories-v2-quality/scripts/audit_submission_record.py path/to/record.md
-python3 -m unittest discover -s submit-product-directories-v2-quality/tests
+cd CNB-SPD
+./spd harness check
 ```
 
 تتطلب `submitted` إثبات استلام موثوقًا، وتتطلب `published` صفحة عامة ليست معاينة. لا تستنتج النجاح من نقرة أو إعادة توجيه فقط.

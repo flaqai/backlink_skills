@@ -37,18 +37,11 @@
 
 ## 使い方
 
-`submit-product-directories-v2-quality/` をエージェントの Skills ディレクトリへコピーするか、フォルダーを直接指定してください。
-
-```text
-$submit-product-directories-v2-quality を使ってディレクトリ URL を確認し、
-製品投稿キャンペーンを準備してください。まず適格性と認証を確認し、
-許可なしに公開、アカウント作成、規約同意、支払いをしないでください。
-監査可能な記録と手動認証キューを保存してください。
-```
+[CNB + Ego](CNB-SPD/README.md) · [AGENTS.md](CNB-SPD/AGENTS.md) · [launch](CNB-SPD/ego/开批指令.md)
 
 ```bash
-python3 submit-product-directories-v2-quality/scripts/audit_submission_record.py path/to/record.md
-python3 -m unittest discover -s submit-product-directories-v2-quality/tests
+cd CNB-SPD
+./spd harness check
 ```
 
 `submitted` は信頼できる受領証拠、`published` は公開済みの非プレビューページを必要とします。クリックやリダイレクトだけで成功と判断してはいけません。

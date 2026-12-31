@@ -37,18 +37,11 @@
 
 ## 사용법
 
-`submit-product-directories-v2-quality/`를 에이전트의 Skills 폴더에 복사하거나 폴더를 직접 참조하세요.
-
-```text
-$submit-product-directories-v2-quality로 디렉터리 URL을 검토하고 제품 제출
-캠페인을 준비하세요. 먼저 적격성과 인증을 점검하고, 승인 없이 게시,
-계정 생성, 약관 동의 또는 결제를 하지 마세요. 감사 가능한 기록과
-수동 인증 대기열을 저장하세요.
-```
+[CNB + Ego](CNB-SPD/README.md) · [AGENTS.md](CNB-SPD/AGENTS.md) · [launch](CNB-SPD/ego/开批指令.md)
 
 ```bash
-python3 submit-product-directories-v2-quality/scripts/audit_submission_record.py path/to/record.md
-python3 -m unittest discover -s submit-product-directories-v2-quality/tests
+cd CNB-SPD
+./spd harness check
 ```
 
 `submitted`에는 신뢰할 수 있는 접수 증거가, `published`에는 공개된 비미리보기 페이지가 필요합니다. 클릭이나 리디렉션만으로 성공을 추론하지 마세요.

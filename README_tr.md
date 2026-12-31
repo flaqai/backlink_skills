@@ -37,18 +37,11 @@ Dizin kaydı atıf, yönlendirme trafiği veya backlink sağlayabilir; ancak pro
 
 ## Kullanım
 
-`submit-product-directories-v2-quality/` klasörünü ajanın Skills dizinine kopyalayın veya doğrudan klasöre başvurun.
-
-```text
-$submit-product-directories-v2-quality ile dizin URL'lerini inceleyip ürün
-gönderim kampanyası hazırlayın. Önce uygunluk ve doğrulamayı denetleyin.
-Yetkisiz yayın, hesap, sözleşme veya ödeme yapmayın. Denetlenebilir kayıt ile
-tek bir manuel doğrulama kuyruğu saklayın.
-```
+[CNB + Ego](CNB-SPD/README.md) · [AGENTS.md](CNB-SPD/AGENTS.md) · [launch](CNB-SPD/ego/开批指令.md)
 
 ```bash
-python3 submit-product-directories-v2-quality/scripts/audit_submission_record.py path/to/record.md
-python3 -m unittest discover -s submit-product-directories-v2-quality/tests
+cd CNB-SPD
+./spd harness check
 ```
 
 `submitted` güvenilir alındı kanıtı, `published` ise herkese açık önizleme dışı sayfa gerektirir. Tıklama veya yönlendirmeyi başarı saymayın.

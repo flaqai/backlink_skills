@@ -37,18 +37,11 @@
 
 ## Использование
 
-Скопируйте `submit-product-directories-v2-quality/` в каталог Skills агента или укажите папку напрямую.
-
-```text
-Используй $submit-product-directories-v2-quality для проверки URL и подготовки
-кампании. Сначала проверь допустимость и верификацию. Без разрешения не публикуй,
-не создавай аккаунт, не принимай соглашения и не плати. Сохрани аудируемый
-журнал и одну очередь ручных проверок.
-```
+[CNB + Ego](CNB-SPD/README.md) · [AGENTS.md](CNB-SPD/AGENTS.md) · [launch](CNB-SPD/ego/开批指令.md)
 
 ```bash
-python3 submit-product-directories-v2-quality/scripts/audit_submission_record.py path/to/record.md
-python3 -m unittest discover -s submit-product-directories-v2-quality/tests
+cd CNB-SPD
+./spd harness check
 ```
 
 `submitted` требует надёжного подтверждения приёма, а `published` — публичной страницы не в режиме предпросмотра. Клик или перенаправление не доказывает успех.

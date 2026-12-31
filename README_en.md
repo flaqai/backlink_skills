@@ -7,7 +7,7 @@
 [![License](https://img.shields.io/github/license/flaqai/backlink_skills?style=for-the-badge&color=7c3aed)](LICENSE)
 [![Last Commit](https://img.shields.io/github/last-commit/flaqai/backlink_skills?style=for-the-badge&color=475569)](https://github.com/flaqai/backlink_skills/commits/main)
 
-> An open-source collection maintained by the Flaq AI team from practical product-promotion work. It includes a public backlink candidate list, two product-directory submission skills, a general SEO writing skill, and platform-specific writing skills for LinkedIn, Medium, and WeChat.
+> An open-source collection maintained by the Flaq AI team from practical product-promotion work. It includes a public backlink candidate list, the CNB + Ego rolling directory workflow, a general SEO writing skill, and platform-specific writing skills for LinkedIn, Medium, and WeChat.
 
 This is not a one-click link-spam tool. It does not promise acceptance, dofollow links, indexing, traffic, or rankings. The project shares a more repeatable workflow: inspect destinations first, execute only authorized actions, hand native verification to the user, preserve evidence, and create content for the actual publication instead of syndicating one generic SEO article everywhere.
 
@@ -22,21 +22,18 @@ This is not a one-click link-spam tool. It does not promise acceptance, dofollow
 | Component | Best for | Main capabilities |
 |---|---|---|
 | [Free Backlink Prospecting Workflow for SEO](free-backlink-prospecting-workflow-for-seo/README.md) | Find free submission routes and free self-publishing platforms | Submission prospects, platforms awaiting trial, historical deduplication, and workbooks |
-| [`SPD V1 Batch`](submit-product-directories-v1-batch/SKILL.md) | Large, prequalified URL lists | Normalize, deduplicate, shard, verification-first queues, sequential form execution, recovery, throughput records |
-| [`SPD V2 Quality`](submit-product-directories-v2-quality/SKILL.md) | Small quality-first campaigns | Up to 10 sites per batch, audience and SEO quality gates, action-level authorization, evidence and durability checks |
+| [CNB + Ego](CNB-SPD/README.md) | Product directory submissions | Rolling discovery, per-brand deduplication, receipt checks and automatic stop |
 | [`writer`](writer/SKILL.md) | General website SEO articles | Brief, outline, fact-checking, SEO audit, rewrite, humanization, images, file packaging |
 | [`linkedin-writer`](writer/linkedin-writer/SKILL.md) | LinkedIn Articles and newsletters | Topic research, business depth, thought leadership, SEO settings, publishing pack |
 | [`medium-writer`](writer/medium-writer/SKILL.md) | Medium stories and Publication submissions | Topic and Publication fit, author perspective, narrative craft, AI disclosure, publishing pack |
 | [`wechat-writer`](writer/wechat-writer/SKILL.md) | WeChat Official Account articles | Chinese topic planning, claim ledger, mobile readability, titles, digest, review, delivery pack |
 | [Backlink candidate list](Free-backlink-list.md) | Finding candidates to recheck | 743 websites with individual Chinese summaries, batch/date, and operational notes |
 
-## Choose a submission skill
+## Directory submissions
 
-Use `$submit-product-directories-v1-batch` when you already have a large set of legitimate and relevant URLs. V1 optimizes queue throughput, deduplication, verification handling, sequential execution within a browser profile, and resumability. “Batch” means batch planning and queue processing; it does not mean uncontrolled parallel submission or bypassing site limits.
+Use [CNB + Ego](CNB-SPD/README.md). Keep the complete directory, including `.agents`. Follow the [setup and launch instructions](CNB-SPD/ego/开批指令.md). The `launch` command finds new candidates as needed. Each brand checks its own history before using a directory that accepted another brand.
 
-Use `$submit-product-directories-v2-quality` when relevance, audience value, governance, referral potential, and listing durability matter more than volume. V2 uses small pilots of no more than 10 sites, qualifies every destination before form work, checks authorization for each consequential action, and keeps structured evidence.
-
-When uncertain, start with V2 on 5–10 candidates. Move a larger approved list to V1 only after the product data, authorization, and route quality are understood.
+[Archived versions](https://github.com/flaqai/backlink_skills/tree/archive/spd-before-rolling-20261231) are available for reference and recovery.
 
 ## Public backlink candidate list
 
@@ -60,16 +57,13 @@ Writing a local article and publishing it externally are separate actions. These
 
 Codex skills preserve reusable instructions, resources, and scripts and can be invoked with `$skill-name`. See the [official OpenAI Codex skills use case](https://learn.chatgpt.com/use-cases/reusable-codex-skills).
 
-Clone this repository and let Codex read the relevant folder, or copy only the skill directories you need into a Codex-discoverable Skills directory. Treat each folder with its own `SKILL.md` as a separate skill.
+Open the complete CNB-SPD folder for directory tasks. Writing skills can be installed separately.
 
 Example:
 
 ```text
-Use $submit-product-directories-v2-quality to select no more than 10 relevant
-candidates from Free-backlink-list.md. Run the quality, duplicate, verification,
-and authorization checks first, then process eligible sites sequentially.
-Do not pay, add reciprocal links, bypass verification, or retry an ambiguous
-final submission. Save an auditable record.
+Read CNB-SPD/AGENTS.md and CNB-SPD/ego/开批指令.md.
+Check local configuration and report missing information without starting a campaign.
 ```
 
 ```text
@@ -92,8 +86,7 @@ and local image plan. Save the article package and do not publish it.
 │   ├── README.zh-CN.md
 │   ├── matrix.yaml
 │   └── skills/
-├── submit-product-directories-v1-batch/
-├── submit-product-directories-v2-quality/
+├── CNB-SPD/
 └── writer/
     ├── SKILL.md
     ├── linkedin-writer/

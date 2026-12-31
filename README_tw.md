@@ -39,16 +39,7 @@
 
 ## 使用方法
 
-將 `submit-product-directories-v2-quality/` 複製到 Agent 支援的 Skills 目錄，或直接引用此資料夾：
-
-```text
-使用 $submit-product-directories-v2-quality 檢查這批目錄 URL，
-並為我們的產品準備提交活動。先做資格與驗證掃描；未獲授權時，
-不要發布、建立帳號、接受協議或付款。保存可稽核記錄，並把人工
-驗證集中到一個佇列。
-```
-
-Agent 應先讀取 `SKILL.md`，再按需載入 `references/`。若沒有活動記錄，請複製 `assets/submission-record-template.md`。
+請使用 [CNB＋Ego 滾動版](CNB-SPD/README.md)，保留完整目錄，依[開批指令](CNB-SPD/ego/开批指令.md)設定品牌、歷史清單與目標。
 
 ## 狀態、稽核與測試
 
@@ -57,9 +48,8 @@ Agent 應先讀取 `SKILL.md`，再按需載入 `references/`。若沒有活動�
 不能只憑點擊、跳轉、表單清空、按鈕停用或沒有錯誤推斷成功。
 
 ```bash
-python3 submit-product-directories-v2-quality/scripts/audit_submission_record.py path/to/record.md
-python3 submit-product-directories-v2-quality/scripts/audit_submission_record.py path/to/record.md --json
-python3 -m unittest discover -s submit-product-directories-v2-quality/tests
+cd CNB-SPD
+./spd harness check
 ```
 
 ## 關於 Flaq.ai

@@ -37,18 +37,11 @@ Una directory può generare citazioni, traffico referral o backlink, ma il proge
 
 ## Utilizzo
 
-Copia `submit-product-directories-v2-quality/` nella directory Skills dell'agente o fai riferimento diretto alla cartella.
-
-```text
-Usa $submit-product-directories-v2-quality per esaminare questi URL e preparare
-una campagna. Controlla prima idoneità e verifiche. Non pubblicare, creare account,
-accettare accordi o pagare senza autorizzazione. Salva un registro verificabile
-e un'unica coda per le verifiche manuali.
-```
+[CNB + Ego](CNB-SPD/README.md) · [AGENTS.md](CNB-SPD/AGENTS.md) · [launch](CNB-SPD/ego/开批指令.md)
 
 ```bash
-python3 submit-product-directories-v2-quality/scripts/audit_submission_record.py path/to/record.md
-python3 -m unittest discover -s submit-product-directories-v2-quality/tests
+cd CNB-SPD
+./spd harness check
 ```
 
 `submitted` richiede una ricevuta affidabile; `published` una pagina pubblica non di anteprima. Un clic o un reindirizzamento non dimostrano il successo.

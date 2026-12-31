@@ -37,18 +37,11 @@ Danh bạ có thể tạo trích dẫn, lưu lượng giới thiệu hoặc back
 
 ## Cách dùng
 
-Sao chép `submit-product-directories-v2-quality/` vào thư mục Skills của tác nhân hoặc tham chiếu trực tiếp thư mục này.
-
-```text
-Dùng $submit-product-directories-v2-quality để xem các URL danh bạ và chuẩn bị
-chiến dịch gửi sản phẩm. Kiểm tra điều kiện và xác minh trước; không xuất bản,
-tạo tài khoản, chấp nhận thỏa thuận hay thanh toán khi chưa được ủy quyền.
-Lưu hồ sơ kiểm toán và một hàng đợi xác minh thủ công.
-```
+[CNB + Ego](CNB-SPD/README.md) · [AGENTS.md](CNB-SPD/AGENTS.md) · [launch](CNB-SPD/ego/开批指令.md)
 
 ```bash
-python3 submit-product-directories-v2-quality/scripts/audit_submission_record.py path/to/record.md
-python3 -m unittest discover -s submit-product-directories-v2-quality/tests
+cd CNB-SPD
+./spd harness check
 ```
 
 `submitted` cần bằng chứng tiếp nhận đáng tin cậy; `published` cần trang công khai không phải bản xem trước. Không suy ra thành công chỉ từ cú nhấp hoặc chuyển hướng.

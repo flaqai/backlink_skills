@@ -37,18 +37,11 @@ Une fiche peut générer des citations, du trafic référent ou des backlinks, m
 
 ## Utilisation
 
-Copiez `submit-product-directories-v2-quality/` dans le dossier Skills de l'agent ou référencez directement le dossier.
-
-```text
-Utilise $submit-product-directories-v2-quality pour examiner ces URL et préparer
-une campagne. Vérifie d'abord l'éligibilité et les validations. Ne publie pas,
-ne crée pas de compte, n'accepte pas d'accord et ne paie pas sans autorisation.
-Conserve un journal auditable et une file unique de validations manuelles.
-```
+[CNB + Ego](CNB-SPD/README.md) · [AGENTS.md](CNB-SPD/AGENTS.md) · [launch](CNB-SPD/ego/开批指令.md)
 
 ```bash
-python3 submit-product-directories-v2-quality/scripts/audit_submission_record.py path/to/record.md
-python3 -m unittest discover -s submit-product-directories-v2-quality/tests
+cd CNB-SPD
+./spd harness check
 ```
 
 `submitted` exige une preuve de réception fiable ; `published`, une page publique hors aperçu. Un clic ou une redirection ne prouve jamais le succès.

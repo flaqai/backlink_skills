@@ -37,18 +37,11 @@ Daftar direktori dapat menghasilkan sitasi, trafik rujukan, atau backlink, tetap
 
 ## Penggunaan
 
-Salin `submit-product-directories-v2-quality/` ke direktori Skills agen atau rujuk folder tersebut secara langsung.
-
-```text
-Gunakan $submit-product-directories-v2-quality untuk meninjau URL direktori
-dan menyiapkan kampanye pengiriman produk. Periksa kelayakan dan verifikasi
-terlebih dahulu; jangan menerbitkan, membuat akun, menyetujui perjanjian,
-atau membayar tanpa izin. Simpan catatan audit dan antrean verifikasi manual.
-```
+[CNB + Ego](CNB-SPD/README.md) · [AGENTS.md](CNB-SPD/AGENTS.md) · [launch](CNB-SPD/ego/开批指令.md)
 
 ```bash
-python3 submit-product-directories-v2-quality/scripts/audit_submission_record.py path/to/record.md
-python3 -m unittest discover -s submit-product-directories-v2-quality/tests
+cd CNB-SPD
+./spd harness check
 ```
 
 `submitted` memerlukan bukti penerimaan yang andal; `published` memerlukan halaman publik non-pratinjau. Jangan menyimpulkan keberhasilan hanya dari klik atau pengalihan.

@@ -37,18 +37,11 @@ Verzeichniseinträge können Erwähnungen, Referral-Traffic oder Backlinks erzeu
 
 ## Verwendung
 
-`submit-product-directories-v2-quality/` in das Skills-Verzeichnis des Agenten kopieren oder den Ordner direkt referenzieren.
-
-```text
-Nutze $submit-product-directories-v2-quality, um diese Verzeichnis-URLs zu prüfen
-und eine Produktkampagne vorzubereiten. Prüfe zuerst Eignung und Verifizierung.
-Ohne Autorisierung nicht veröffentlichen, registrieren, zustimmen oder zahlen.
-Speichere ein auditierbares Protokoll und eine manuelle Prüfwarteschlange.
-```
+[CNB + Ego](CNB-SPD/README.md) · [AGENTS.md](CNB-SPD/AGENTS.md) · [launch](CNB-SPD/ego/开批指令.md)
 
 ```bash
-python3 submit-product-directories-v2-quality/scripts/audit_submission_record.py path/to/record.md
-python3 -m unittest discover -s submit-product-directories-v2-quality/tests
+cd CNB-SPD
+./spd harness check
 ```
 
 `submitted` braucht einen verlässlichen Empfangsnachweis; `published` eine öffentliche Nicht-Vorschauseite. Ein Klick oder Redirect beweist keinen Erfolg.

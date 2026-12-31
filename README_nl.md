@@ -37,18 +37,11 @@ Een vermelding kan citaties, verwijzingsverkeer of backlinks opleveren, maar dit
 
 ## Gebruik
 
-Kopieer `submit-product-directories-v2-quality/` naar de Skills-map van de agent of verwijs rechtstreeks naar de map.
-
-```text
-Gebruik $submit-product-directories-v2-quality om deze URL's te beoordelen en
-een campagne voor te bereiden. Controleer eerst geschiktheid en verificatie.
-Publiceer, registreer, accepteer of betaal niet zonder toestemming. Bewaar een
-controleerbaar verslag en één wachtrij voor handmatige verificaties.
-```
+[CNB + Ego](CNB-SPD/README.md) · [AGENTS.md](CNB-SPD/AGENTS.md) · [launch](CNB-SPD/ego/开批指令.md)
 
 ```bash
-python3 submit-product-directories-v2-quality/scripts/audit_submission_record.py path/to/record.md
-python3 -m unittest discover -s submit-product-directories-v2-quality/tests
+cd CNB-SPD
+./spd harness check
 ```
 
 `submitted` vereist betrouwbaar ontvangstbewijs; `published` een openbare pagina die geen preview is. Een klik of redirect bewijst geen succes.

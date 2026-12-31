@@ -37,18 +37,11 @@
 
 ## วิธีใช้
 
-คัดลอก `submit-product-directories-v2-quality/` ไปยังโฟลเดอร์ Skills ของเอเจนต์ หรืออ้างอิงโฟลเดอร์โดยตรง
-
-```text
-ใช้ $submit-product-directories-v2-quality ตรวจ URL ของไดเรกทอรีและเตรียม
-แคมเปญส่งผลิตภัณฑ์ ตรวจสิทธิ์และการยืนยันก่อน ห้ามเผยแพร่ สร้างบัญชี
-ยอมรับข้อตกลง หรือจ่ายเงินหากไม่ได้รับอนุญาต บันทึกหลักฐานที่ตรวจสอบได้
-และรวมงานยืนยันด้วยคนไว้ในคิวเดียว
-```
+[CNB + Ego](CNB-SPD/README.md) · [AGENTS.md](CNB-SPD/AGENTS.md) · [launch](CNB-SPD/ego/开批指令.md)
 
 ```bash
-python3 submit-product-directories-v2-quality/scripts/audit_submission_record.py path/to/record.md
-python3 -m unittest discover -s submit-product-directories-v2-quality/tests
+cd CNB-SPD
+./spd harness check
 ```
 
 `submitted` ต้องมีหลักฐานรับเรื่องที่เชื่อถือได้ และ `published` ต้องมีหน้าสาธารณะที่ไม่ใช่ตัวอย่าง ห้ามสรุปว่าสำเร็จจากการคลิกหรือเปลี่ยนหน้าเท่านั้น

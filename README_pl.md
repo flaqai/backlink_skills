@@ -37,18 +37,11 @@ Wpis może przynieść wzmianki, ruch polecający lub backlinki, ale projekt **n
 
 ## Użycie
 
-Skopiuj `submit-product-directories-v2-quality/` do katalogu Skills agenta albo wskaż folder bezpośrednio.
-
-```text
-Użyj $submit-product-directories-v2-quality, aby ocenić URL-e i przygotować
-kampanię. Najpierw sprawdź kwalifikację i weryfikację. Bez zgody nie publikuj,
-nie twórz kont, nie akceptuj umów i nie płać. Zapisz audytowalny rejestr oraz
-jedną kolejkę ręcznych weryfikacji.
-```
+[CNB + Ego](CNB-SPD/README.md) · [AGENTS.md](CNB-SPD/AGENTS.md) · [launch](CNB-SPD/ego/开批指令.md)
 
 ```bash
-python3 submit-product-directories-v2-quality/scripts/audit_submission_record.py path/to/record.md
-python3 -m unittest discover -s submit-product-directories-v2-quality/tests
+cd CNB-SPD
+./spd harness check
 ```
 
 `submitted` wymaga wiarygodnego potwierdzenia odbioru, a `published` publicznej strony niebędącej podglądem. Kliknięcie lub przekierowanie nie dowodzi sukcesu.

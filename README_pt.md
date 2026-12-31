@@ -37,18 +37,11 @@ Uma listagem pode gerar citações, tráfego de referência ou backlinks, mas o 
 
 ## Uso
 
-Copie `submit-product-directories-v2-quality/` para a pasta Skills do agente ou referencie a pasta diretamente.
-
-```text
-Use $submit-product-directories-v2-quality para revisar estes URLs e preparar
-uma campanha. Primeiro verifique elegibilidade e autenticação. Não publique,
-crie contas, aceite acordos ou pague sem autorização. Salve um registro
-auditável e uma única fila de verificações manuais.
-```
+[CNB + Ego](CNB-SPD/README.md) · [AGENTS.md](CNB-SPD/AGENTS.md) · [launch](CNB-SPD/ego/开批指令.md)
 
 ```bash
-python3 submit-product-directories-v2-quality/scripts/audit_submission_record.py path/to/record.md
-python3 -m unittest discover -s submit-product-directories-v2-quality/tests
+cd CNB-SPD
+./spd harness check
 ```
 
 `submitted` exige comprovante confiável de recebimento; `published`, uma página pública que não seja prévia. Clique ou redirecionamento não prova sucesso.
