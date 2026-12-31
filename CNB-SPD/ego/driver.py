@@ -13,6 +13,7 @@ from brand import call_brand
 from startup import reserve_profiles
 from provision import check_device, all_profiles
 import scout
+import rolling
 from ego import DEFAULT_EGO, verify_profiles, release_ego
 from modules.orchestrator import verify_public_links
 from workers import Workers
@@ -80,6 +81,12 @@ def stop(campaign, *, workers=None, from_driver=False):
         result = {"stopped_confirmed": not (processes or agents or legacy_pending or spaces),
                   "space_pending":spaces,
                   "browser_pending": processes, "orca_pending": agents, "legacy_pending": legacy_pending}
+        if result["stopped_confirmed"] and getattr(campaign, "rolling", False):
+            try:
+                with run.lock("schedule"):
+                    rolling.finalize_history(campaign)
+            except (OSError, ValueError):
+                result["history_warning"] = "历史拆分未完成，保留派单时的保守去重"
         write_json(prior, result)
     if not from_driver:
         deadline = time.monotonic() + 4
@@ -151,7 +158,7 @@ def scout_wait(run, after, *, wait=45):
     while True:
         run.active()
         event = read_json(run.local / "scout-demand.json")
-        if event["generation"] > after:
+        if event["generation"] > after and event.get("brands") != []:
             return {"state": "find_candidates", **event}
         if time.monotonic() >= until:
             return {"state": "waiting_demand"}
@@ -197,19 +204,37 @@ def coordinate(campaign, *, use_orca=False, cycles=None, tick_interval=0.4):
             write_json(run.local / "instance.json", report)
         try:
             children["checks"] = browser_process(campaign)
-            if workers:
+            scouts_started = 0
+            if workers and not campaign.rolling:
                 workers.scouts(command)
             while True:
                 run.active()
                 checker = children["checks"]
                 if checker is not None and checker.poll() is not None:
                     raise RuntimeError("回查进程已退出，保留原账本")
+                if campaign.rolling:
+                    for role, child in list(children.items()):
+                        if role != "checks" and child is not None and child.poll() is not None:
+                            rolling.mark_offline(campaign, role, "browser_service_exited")
+                            del children[role]
                 state = campaign.tick(limit_cycles=cycles)
                 if state != last:
                     write_json(run.local / "last-stage.json", state)
                     last = state
                 if state["state"] in {"simulation_done", "goal_reached"}:
                     break
+                if state["state"] == "rolling":
+                    # Request replenishment even if another brand has a queued or busy site.
+                    now = time.monotonic()
+                    demand = read_json(demand_path)
+                    changed = set(state["need"]) != set(demand.get("brands", []))
+                    if changed or (state["need"] and now >= refill_at):
+                        run.active()
+                        write_json(demand_path, {"generation":demand["generation"]+1,
+                                   "batch":state["batch"], "brands":state["need"],
+                                   "gaps":state["gaps"], "stock":state["stock"]})
+                        refill_delay = 60 if changed or demand.get("stock") != state["stock"] else min(900,refill_delay*2)
+                        refill_at = now + refill_delay
                 if state["state"] == "waiting_candidates":
                     now = time.monotonic()
                     if now >= refill_at:
@@ -221,24 +246,40 @@ def coordinate(campaign, *, use_orca=False, cycles=None, tick_interval=0.4):
                     time.sleep(max(tick_interval, 2))
                     continue
                 batch = run.current()
-                if batch and state["state"] in {"round1", "round2"}:
+                if batch and state["state"] in {"round1", "round2", "rolling"}:
                     demand = read_json(demand_path)
                     if state["state"] == "round1" and demand["batch"] != batch:
                         run.active()
                         write_json(demand_path, {"generation": demand["generation"] + 1, "batch": batch})
                         refill_delay = 60
                         refill_at = time.monotonic() + refill_delay
-                    jobs = campaign.ledger.list_jobs(batch)
-                    for brand in sorted({j["brand"] for j in jobs if j["status"] in OPEN}):
+                    needed = state["active"] if campaign.rolling else {
+                        j["brand"] for j in campaign.ledger.list_jobs(batch) if j["status"] in OPEN}
+                    for brand in sorted(needed):
                         run.active()
                         if brand not in children:
                             children[brand] = browser_process(campaign, brand)
                         process = children[brand]
                         if process is not None and process.poll() is not None:
+                            if campaign.rolling:
+                                rolling.mark_offline(campaign, brand, "browser_service_exited")
+                                continue
                             raise RuntimeError(f"{brand} 的浏览器服务已退出，保留原账本")
                         if workers and brand not in started_brands and not campaign.config.get("simulation"):
-                            workers.brand(brand, command)
+                            try:
+                                workers.brand(brand, command)
+                            except (RuntimeError, OSError, subprocess.SubprocessError):
+                                if not campaign.rolling:
+                                    raise
+                                run.active()
+                                rolling.mark_offline(campaign, brand, "dispatch_unconfirmed")
+                                continue
                             started_brands.add(brand)
+                if workers and state["state"] == "rolling" and state["need"]:
+                    count = min(len(campaign.config.get("sources", [])), sum(state["gaps"].values()))
+                    if count > scouts_started:
+                        workers.scouts(command, limit=count)
+                        scouts_started = count
                 time.sleep(tick_interval)
         except (Stopped, KeyboardInterrupt):
             pass

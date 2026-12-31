@@ -7,12 +7,16 @@ import subprocess
 import sys
 import time
 
+import httpx
+
 from authorization import EGO_FLOW, StartConfirmationRequired, authorization_summary, preflight_authorization
 from preparation import prepare, PreparationError
 from startup import busy_profiles, missing_fields
-from runtime import Run, Stopped, read_json
+from runtime import Run, Stopped, read_json, write_json
 from provision import check_device, provision, resolve_config, all_profiles
 import scout
+import scout_batch
+import rolling
 from brand import call_brand, serve_brand
 from driver import coordinate, scout_wait, serve_checks, stop, stop_status
 from ego import DEFAULT_EGO, EgoUnavailable, verify_profiles
@@ -40,6 +44,13 @@ def main():
     intake = commands.add_parser("intake")
     intake.add_argument("--file", required=True)
     intake.add_argument("--source", required=True)
+    launch = commands.add_parser("launch", help="在新目录一次完成滚动开批、派单和收尾")
+    launch.add_argument("--config", required=True)
+    launch.add_argument("--goal", type=int, required=True)
+    launch.add_argument("--previous", action="append", default=[])
+    launch.add_argument("--reserve", help="已核实来源的独立候选清单，不带入旧回执或账号")
+    launch.add_argument("--confirm-start", action="store_true")
+    commands.add_parser("report", help="只读汇总原始收件与停机记录")
     loop = commands.add_parser("coordinate")
     loop.add_argument("--orca", action="store_true")
     loop.add_argument("--cycles", type=int)
@@ -53,10 +64,22 @@ def main():
     read = commands.add_parser("scout-read",help="只读公开页，必要时使用已登记的专用挖站档案")
     read.add_argument("--source",required=True)
     read.add_argument("--url",required=True)
+    check = commands.add_parser("scout-filter",help="按排除表和在池目录批量筛选公开入口，不访问网页")
+    check.add_argument("--source",required=True)
+    check.add_argument("urls",nargs="+")
+    batch = commands.add_parser("scout-batch",help="从公开搜索批量提取投稿入口、排重及初筛，不投稿")
+    batch.add_argument("--source", required=True)
+    mode = batch.add_mutually_exclusive_group(required=True)
+    mode.add_argument("--query",help="仅公开关键词，发送至 searxng.world")
+    mode.add_argument("--file",help="公开搜索结果文本文件")
+    mode.add_argument("--next",action="store_true",help="处理剩余入口，不再搜索")
     demand = commands.add_parser("scout-wait")
     demand.add_argument("--after", type=int, required=True)
     demand.add_argument("--wait", type=float, default=45)
     commands.add_parser("stop")
+    commands.add_parser("catalog", help="只读汇总跨品牌机会、未决记录和未领取任务")
+    reuse = commands.add_parser("reuse-from",help="从已停止的历史批次提取可复用的公开入口")
+    reuse.add_argument("--previous",required=True)
     commands.add_parser("status")
     args = parser.parse_args()
     if args.op == "guide":
@@ -130,10 +153,26 @@ def main():
     if not args.run:
         parser.error("此命令需要 --run")
     run = Run(args.run)
+    if args.op == "report":
+        summary = rolling.report(Campaign(run, readonly=True), stop_status(run))
+        if not run.stop_file.exists():
+            summary["stopped_confirmed"] = None
+        return summary
+    if args.op == "launch":
+        return launch_rolling(run, args)
     if args.op == "scout-wait":
         return scout_wait(run, args.after, wait=args.wait)
+    if args.op == "scout-filter":
+        return scout.filter_candidates(run,args.source,args.urls)
+    if args.op == "scout-batch":
+        return scout_batch.batch(run,args.source,query=args.query,file=args.file)
     if args.op == "scout-read":
-        return scout.read(run,args.source,args.url)
+        try:
+            return scout.read(run,args.source,args.url)
+        except PreparationError:
+            raise
+        except (httpx.HTTPError, ValueError, TimeoutError) as exc:
+            return {"ok": False, "state": "unavailable", "reason": scout.read_failure(exc)}
     if args.op == "init":
         config = resolve_config(prepare(read_json(args.config)))
         check_device(config)
@@ -152,9 +191,16 @@ def main():
         }
     if args.op == "stop":
         run.mark_stopped()
+    if args.op == "catalog":
+        return rolling.catalog(Campaign(run, readonly=True))
     campaign = Campaign(run)
+    if args.op == "reuse-from":
+        if campaign.config.get("new_only") or not campaign.rolling:
+            raise PreparationError("仅允许在开放历史复用的滚动批次导入，纯新站批次不导入")
+        return rolling.import_routes(campaign, Campaign(Run(args.previous), readonly=True))
     if args.op == "intake":
-        return {"imported": campaign.add_candidates(read_json(args.file), args.source)}
+        count = campaign.add_candidates(read_json(args.file), args.source)
+        return {"imported": count, "skipped": dict(campaign.intake_skipped)}
     if args.op == "coordinate":
         return coordinate(campaign, use_orca=args.orca, cycles=args.cycles)
     if args.op == "serve":
@@ -168,6 +214,48 @@ def main():
     if args.op == "stop":
         return stop(campaign)
     return {**campaign.status(), "scout":scout.policy(campaign.config), "stop_result": stop_status(run)}
+
+
+def launch_rolling(run, args):
+    start = time.time()
+    if run.path.exists() and any(run.path.iterdir()):
+        raise PreparationError("launch 只接受新的空目录，已停任务不恢复")
+    config = resolve_config(prepare(read_json(args.config)))
+    if config.get("simulation") or not args.confirm_start or args.goal < 1:
+        raise PreparationError("launch 仅用于已确认的真实新批，目标须为正数")
+    if (args.previous or args.reserve) and config.get("new_only"):
+        raise PreparationError("纯新站配置不能导入历史入口")
+    config.update(dispatch_mode="rolling", target_confirmed_receipts_per_brand=args.goal)
+    check_device(config)
+    if busy_profiles(config):
+        raise PreparationError("品牌档案已占用")
+    Campaign.validate_setup(config)
+    prior = [Campaign(Run(path), readonly=True) for path in args.previous]
+    for old in prior:
+        if old.config.get("simulation") or not old.run.stop_file.exists() or not (stop_status(old.run) or {}).get("stopped_confirmed"):
+            raise PreparationError("来源必须为已确认停止的真实任务")
+    matches = verify_profiles(all_profiles(config), ego_cli=config.get("ego_cli", DEFAULT_EGO), ensure=True)
+    if not all(matches.get(b) for b in all_profiles(config)):
+        raise PreparationError("品牌或挖站档案不符")
+    c = Campaign.initialize(run, config, confirm_start=True)
+    try:
+        # Even if the earlier run lacks a shared history folder, protect its actions.
+        for old in prior:
+            rolling.protect_actions(c, old)
+        imports = [rolling.import_routes(c, old, carry=True) for old in prior]
+        if args.reserve:
+            leads = read_json(args.reserve)
+            if not isinstance(leads,list) or any(not row.get("eligible_brands") for row in leads):
+                raise PreparationError("补充清单必须逐站标明适用品牌")
+            imports.append({"reserve":c.add_candidates(leads,"reserve_list")})
+        write_json(run.local/"launch.json", {"started":start, "coordinator":time.time(), "imports":imports})
+        coordinate(c, use_orca=True)
+    finally:
+        if not run.stop_file.exists():
+            stop(c)
+    result = rolling.report(c, stop_status(run))
+    write_json(run.path/"report.json",result)
+    return result
 
 
 if __name__ == "__main__":

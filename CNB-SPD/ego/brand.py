@@ -6,6 +6,7 @@ import time
 
 from provision import check_device
 import preview
+import rolling
 from ego import DEFAULT_EGO, connect_ego
 from modules.browser import BrandBrowserSession, call_uds_rpc, serve_uds_rpc
 from modules.config import SecretRedactor
@@ -73,6 +74,13 @@ class BrandGateway:
             raise ValueError("不支持的品牌操作")
         if op == "ping":
             return {"brand": self.brand, "batch_id": self.run.current()}
+        if self.campaign.rolling and op == "site_open":
+            if self.brand in rolling.offline(self.campaign):
+                return {"state":"brand_paused", "brand":self.brand}
+            browser = getattr(self.context, "browser", None)
+            if browser is not None and not browser.is_connected():
+                rolling.mark_offline(self.campaign, self.brand, "browser_disconnected")
+                return {"state":"brand_paused","reason":"browser_disconnected","brand":self.brand}
         with self.run.lock("schedule"):
             self.run.active()
             batch = self.run.current()
@@ -112,22 +120,31 @@ class BrandGateway:
                     return {"state": "previous_job_unknown", **finalized}
             try:
                 result = session.dispatch_rpc({"op": "site_open"})
-            except Exception:
+            except Exception as exc:
                 self.run.active()
                 jobs = self.campaign.ledger.list_jobs(batch, brand=self.brand, status="in_progress")
                 owned = [j for j in jobs if j["owner"] == session.owner and not (j["submit_attempts"] or j["login_attempts"] or j["email_attempts"])]
                 if len(owned) != 1:
                     raise
                 job_id = owned[0]["id"]
+                failure = {"job_id":job_id, "domain":owned[0]["domain"],
+                           "stage":"site_open","error_type":type(exc).__name__}
+                browser = getattr(self.context, "browser", None)
+                if self.campaign.rolling and (browser is not None and not browser.is_connected()
+                        or type(exc).__name__ == "TargetClosedError"):
+                    rolling.mark_offline(self.campaign, self.brand, "browser_disconnected")
+                    return {"state":"brand_paused", "reason":"browser_disconnected", **failure}
                 if session.current_job and session.page:
                     session.site_finish(job_id, status="unavailable", reason="无法打开已派发的站点")
                 else:
                     self.campaign.ledger.transition_job(job_id, actor=session.owner, new_status="unavailable", detail_patch={"reason": "无法打开已派发的站点"})
-                return {"state": "page_open_failed", "job_id": job_id, "status": "unavailable"}
+                return {"state": "page_open_failed", "status": "unavailable", **failure}
             if result.get("done"):
                 return {"state": "waiting_candidates", "batch_id": batch}
             if result.get("job_id"):
                 job = self.campaign.ledger.get_job(result["job_id"])
+                if job["detail"].get("receipt_job"):
+                    result["route"] = "reuse"
                 if self.preview:
                     result["product_preview"] = self.preview
                 evidence = job["detail"].get("free_evidence")

@@ -14,4 +14,4 @@
 
 涉及 CNB 基础程序时，先读取 [spd-skill](.agents/skills/spd-skill/SKILL.md) 和 [执行说明](apps/marketing/spd/AGENTS.md)，按对应操作读取参考文件。从本目录执行 `./spd harness check`，使用 uv 前设置 `export UV_PROJECT="$PWD/apps/marketing/spd"`。不得泄露品牌凭据或将运行数据放进版本库。
 
-挖站只用非浏览器搜索及获派的 scout-read。专用挖站档案只通过带 --with-scout 的显式初始化登记。核对 scout.mode 和 profile_matches。不能回退到默认档案或借用品牌档案。停止时一并检查 space_pending。
+挖站按本批需求使用获派的 scout-batch 批量搜索和排重。其他公开搜索结果可用 --file 导入初筛。单页核实用 scout-read。专用挖站档案只通过带 --with-scout 的显式初始化登记。核对 scout.mode 和 profile_matches。不能回退到默认档案或借用品牌档案。停止时一并检查 space_pending。

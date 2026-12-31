@@ -6,6 +6,7 @@ import csv
 import hashlib
 import ipaddress
 import shutil
+import rolling
 from collections import Counter
 from contextlib import closing
 from pathlib import Path
@@ -126,7 +127,7 @@ def brand_readiness(cfg):
 
 
 class Campaign:
-    def __init__(self, run):
+    def __init__(self, run, *, readonly=False):
         self.run = run
         self.config = read_json(run.local / "config.json")
         self.authorization = read_run_authorization(self.config)
@@ -136,8 +137,9 @@ class Campaign:
             apply_cnb_policies(self.brands)
         self.bindings = self.config["ego"]
         self.goal = self.config.get(GOAL)
+        self.rolling = self.config.get("dispatch_mode") == "rolling"
         self.width = self.config.get("sites_per_brand", 2)
-        self.ledger = Ledger(self.env.global_.paths.db_file, base=run.path, redactor=SecretRedactor.from_env(self.env))
+        self.ledger = Ledger(self.env.global_.paths.db_file, base=run.path, readonly=readonly, redactor=SecretRedactor.from_env(self.env))
 
     @classmethod
     def validate_setup(cls, config):
@@ -145,6 +147,8 @@ class Campaign:
 
     @staticmethod
     def _prepare(config):
+        if config.get("dispatch_mode", "rounds") not in ("rolling", "rounds"):
+            raise SetupError("dispatch_mode 只支持 rolling 或 rounds")
         simulation = is_simulation(config)
         # The shared schema still needs a unique integer. It never selects Ego profiles.
         if not config.get("ego") or not config.get("cnb", {}).get("brands"):
@@ -235,9 +239,11 @@ class Campaign:
 
     def add_candidates(self, rows, source):
         added = 0
+        self.intake_skipped = Counter()
         with self.run.lock("schedule"):
             with closing(self.ledger.connect(readonly=True)) as db:
                 known = {root_domain(row[0]) for row in db.execute("SELECT domain FROM sites")}
+            existing = set(known)
             if self.config.get("exclude_csv"):
                 known.update(read_json(self.run.local / "excluded.json"))
             for row in rows:
@@ -258,6 +264,7 @@ class Campaign:
                     raise ValueError("候选入口无效")
                 root = root_domain(domain)
                 if root in known:
+                    self.intake_skipped["in_pool" if root in existing else "excluded"] += 1
                     continue
                 self._check_source_url(parsed)
                 evidence = row.get("free_evidence")
@@ -278,6 +285,7 @@ class Campaign:
                     categories=row.get("categories", []), source_meta=meta,
                 )
                 known.add(root)
+                existing.add(root)
                 added += 1
         return added
 
@@ -337,7 +345,10 @@ class Campaign:
     def _new_sites(self, quotas, used):
         with closing(self.ledger.connect(readonly=True)) as db:
             loads = Counter(dict(db.execute("SELECT brand, COUNT(*) FROM jobs GROUP BY brand")))
-        for site in self.ledger.list_sites(decision="candidate", limit=1000000):
+        candidates = self.ledger.list_sites(decision="candidate", limit=1000000)
+        if self.rolling:
+            candidates.sort(key=lambda row:(row["source_meta"].get("source") != "prior_receipt", row["updated_at"]))
+        for site in candidates:
             domain = root_domain(site["domain"])
             if domain in used:
                 continue
@@ -345,7 +356,12 @@ class Campaign:
                        if quotas.get(b, 0) > 0 and not self.ledger.has_history(b, site["domain"])]
             if not options:
                 continue
-            brand = min(options, key=lambda b: (-score_site_for_brand(site, self.brands[b]), loads[b], -quotas[b], b))
+            def priority(b):
+                score = score_site_for_brand(site, self.brands[b])
+                if self.rolling:
+                    return (loads[b], -score, b)
+                return (-score, loads[b], -quotas[b], b)
+            brand = min(options, key=priority)
             loads[brand] += 1
             quotas[brand] -= 1
             used.add(domain)
@@ -378,6 +394,8 @@ class Campaign:
         for brand, site, proof in picks:
             self.run.active()
             source = "reuse" if proof else ("reserve" if round_no == 2 else "discovered")
+            if self.rolling and not proof and site["source_meta"].get("source") == "prior_receipt":
+                source = "prior_receipt"
             domain = site["domain"]
             marker = hashlib.sha256(root_domain(domain).encode()).hexdigest()[:14]
             job_id = f"{batch}-{brand}-{marker}"
@@ -432,6 +450,10 @@ class Campaign:
     def tick(self, *, limit_cycles=None):
         with self.run.lock("schedule"):
             self.run.active()
+            if self.rolling:
+                if limit_cycles is not None:
+                    raise SetupError("滚动投递不使用轮次上限")
+                return rolling.tick(self, OPEN)
             pending = self.run.local / "plan.json"
             if pending.exists():
                 return self._commit_plan(pending)
@@ -491,6 +513,10 @@ class Campaign:
             })
         return {
             **setup_summary(self.config, self.brands),
+            "dispatch_mode": self.config.get("dispatch_mode","rounds"),
+            **({"rolling":rolling.snapshot(self, self.ledger.list_jobs(self.run.current()),
+                 {s["domain"]:s for s in self.ledger.list_sites(decision="candidate",limit=1000000)})}
+               if self.rolling and self.run.current() else {}),
             "dispatch": {b: {"assigned": assigned[b], "queued": waiting[b],
                   "preview": read_json(self.run.local/f"preview-{b}.json").get("state") if (self.run.local/f"preview-{b}.json").exists() else None,
                   "worker": ("dispatch_ack" if roles.get("brand-"+b, {}).get("dispatch_id")

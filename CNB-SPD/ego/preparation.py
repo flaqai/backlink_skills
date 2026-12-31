@@ -242,6 +242,9 @@ def merge_history(config, histories, excluded):
         folder = Path(config["history_dir"]).expanduser()
         if not folder.is_absolute() or folder.is_symlink() or (folder.exists() and not folder.is_dir()):
             raise PreparationError("历史目录需要可用的本机绝对路径")
+        if config.get("new_only"):
+            for path in folder.glob("discovered-*.json"):
+                excluded.update(root_domain(d) for d in read_json(path))
         for path in folder.glob("seen-*.json"):
             index = read_json(path)
             for name in histories:

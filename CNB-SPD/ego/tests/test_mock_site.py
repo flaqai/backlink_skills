@@ -70,7 +70,7 @@ def test_cnb_submit_and_readback_on_ego(tmp_path, monkeypatch, scenario):
     free_evidence = {"url": origin + "/submit", "excerpt": "Free listing with editorial review."}
     c.add_candidates([{"entry_url": origin + "/submit", "eligible_brands": [brand, "ExampleB"],
                        "assigned_brand": brand, "free_evidence": free_evidence}], "fixture")
-    assert c.tick()["state"] == "round1"
+    assert c.tick()["state"] == ("rolling" if c.rolling else "round1")
     first_batch = run.current()
 
     def test_host(host, _port):
@@ -149,6 +149,10 @@ def test_cnb_submit_and_readback_on_ego(tmp_path, monkeypatch, scenario):
                 page.evaluate("document.querySelector('main').innerText = 'Submission received. Your submission is under review.'")
                 readback = engine.dispatch_rpc({"op": "poll_readbacks"})
                 assert readback["readbacks"][0]["state"] == "resolved", readback
+                if c.rolling:
+                    assert c.tick()["active"] == ["ExampleB"]
+                    reuse, = c.ledger.list_jobs(first_batch, round_num=2)
+                    assert reuse["brand"] == "ExampleB" and reuse["detail"]["receipt_job"] == job_id
             else:
                 assert action["status"] in {"submitted", "awaiting_approval"}, action
             assert c.ledger.get_job(job_id)["native_receipt"]
